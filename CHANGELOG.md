@@ -4,7 +4,7 @@
 
 ### 新增
 
-- 桌面应用：Electron 桌面壳与 Windows 打包配置（NSIS 安装器 / 免安装目录），后端以子进程形式独立运行，数据存放在系统用户数据目录；窗口与数据都不依赖浏览器。
+- 桌面应用：Electron 桌面壳与 Windows 打包配置（NSIS 安装器 / zip 绿色版 / 免安装目录），后端以子进程形式独立运行，数据存放在系统用户数据目录；窗口与数据都不依赖浏览器。绿色版支持用 `STORY37_DATA_DIR` 指定数据目录，避免系统盘空间不足。
 - 服务端单文件打包（esbuild）：`npm run build:server` 产出 `dist/server/index.cjs`，桌面版运行时不依赖 node_modules。
 - 应用图标。
 

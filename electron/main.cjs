@@ -72,7 +72,10 @@ async function waitForHealth(port, timeoutMs = 25_000) {
 async function startServer() {
   const port = await getFreePort();
   const entry = serverEntry();
-  const dataDir = path.join(app.getPath('userData'), 'data');
+  // 绿色版 / 便携版可以把这个变量指向剩余空间更大的磁盘，避免系统盘写满。
+  const dataDir = process.env.STORY37_DATA_DIR
+    ? path.resolve(process.env.STORY37_DATA_DIR)
+    : path.join(app.getPath('userData'), 'data');
   const webDist = path.join(path.dirname(entry), '..', 'web');
 
   const child = spawn(process.execPath, [...nodeSqliteFlags(), entry], {

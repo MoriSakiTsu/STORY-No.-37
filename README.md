@@ -55,12 +55,20 @@ npm run electron:dev     # 开发模式启动桌面应用
 npm run dist:win
 ```
 
-也可以只生成免安装目录或单文件便携版（不写仓库，输出在 `release/`）：
+或者构建绿色版（免安装、不需要临时目录解压，推荐）：
 
 ```bash
-npx electron-builder --dir          # release/win-unpacked/，可直接运行 STORY No.37.exe
-npx electron-builder --win portable # release/STORY-No.37-Portable-<版本>.exe
+npm run dist:zip     # release/STORY-No.37-<版本>-win-x64.zip
+npm run dist:dir     # release/win-unpacked/，可直接运行 STORY No.37.exe
 ```
+
+**首次运行提示**：应用未做代码签名，Windows SmartScreen 会提示"未知发布者"，点「更多信息 → 仍要运行」即可。
+
+**常见问题**
+
+- `Error writing temporary file. Make sure your temp folder is valid.`：这是自解压便携版在往 `%TEMP%`（通常在 C 盘）解压时空间不足。改用绿色版（zip）解压到剩余空间较大的磁盘后直接运行即可。
+- 数据目录想放到别处：设置环境变量 `STORY37_DATA_DIR`（例如 `E:\Story37Data`）再启动即可；否则默认在 `%APPDATA%/STORY No.37/data`。
+- 安装器（NSIS）在打包过程中会把内容写入系统临时目录，C 盘剩余空间太少时会构建失败；构建前请留出 1GB 以上空间。
 
 安装包为 NSIS 安装器；数据存放在 `%APPDATA%/STORY No.37/data`。
 

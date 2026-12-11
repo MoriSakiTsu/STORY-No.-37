@@ -1,0 +1,117 @@
+# 架构设计
+
+## 总览
+
+```
+React (Vite)  ──REST + SSE──  Express (Node 24)
+                                   │
+                    ┌──────────────┼───────────────┐
+                    │              │               │
+              回合引擎        可见性引擎       提示词组装
+              engine/turn.ts  engine/context.ts prompts/
+                    │
+               LLM 网关 (OpenAI 兼容) / 模拟模型
+                    │
+                 SQLite (node:sqlite)
+```
+
+单进程、单用户、本地运行。没有登录体系；API key 存本地库，仅服务端读取，前端只能看到掩码。
+
+## 数据模型
+
+| 表 | 作用 | 关键字段 |
+| --- | --- | --- |
+| `providers` | 模型渠道 | `kind`（openai-compatible / mock）、`base_url`、`api_key`、`default_model` |
+| `sessions` | 一局游戏 | `phase`、`status`、`round`、`turn_index`、`turn_order`(JSON)、`next_seq` |
+| `characters` | 玩家角色 | `provider_id`、`model`、`temperature`、`max_tokens`、`present`、`location`、`color` |
+| `messages` | 消息 | `seq`（会话内递增）、`channel`(group/private)、`private_with`、`sender_type`、`meta`(JSON) |
+| `presence_events` | 在场时间线 | `character_id`、`seq`、`present`、`location` |
+| `turn_logs` | 回合审计 | `action`、`thought`、`raw_output`、`error`、`latency_ms` |
+
+设计要点：
+
+- **消息序号 `seq` 是可见性的时间轴。** 每条消息、每次在场状态变化都锚定在 `seq` 上。
+- **`presence_events.seq` 表示"从该序号开始生效"**：转场时取当前 `next_seq`，随后追加的广播消息恰好落在同一序号。
+- `messages.meta` 保存 `action` / `thought` / `actionDetail` / `global` / `gmOnly` / `error`，均为 GM 侧审计信息，**不会**进入其他角色的上下文（`gmOnly` 连本人上下文也不进）。
+
+## 可见性算法
+
+```
+可见(角色 c, 消息 m):
+  m.channel == group:
+     m 是 global 系统消息            → 可见
+     否则 → 取 c 的 presence_events 中 seq <= m.seq 的最后一条，present 为真才可见
+  m.channel == private:
+     m.private_with == c.id 且 m.meta.gmOnly != true → 可见
+```
+
+关键性质：
+
+1. 离场期间及之后发生的群聊消息，不会出现在该角色的上下文中；回场后也不会补看。
+2. 离场者的「离开现场」广播对它自己不可见（它已经不在场），对现场其他人可见。
+3. 系统阶段公告（`meta.global`）对所有角色可见，用于保证"世界状态"同步。
+4. `gmOnly` 的审计消息（协议失败、场外行动备注）只出现在 GM 界面，不污染角色上下文。
+
+实现：`server/engine/context.ts`（`presenceAt` / `computeVisible`）。测试：`test/visibility.test.ts`。
+
+## 上下文组装
+
+`buildCharacterContext` 每次回合重建：
+
+1. `buildSystemPrompt`：协议 + 身份 + 信息边界 + 渠道 + 在场规则 + 行动协议 + 行为准则 + 当前局势（阶段、轮次、在场名单、公共设定）。
+2. 可见消息 → 文本记录（`[#seq] 【群聊】名字：内容`，自己的消息标记为"你"）。
+3. `buildTurnPrompt`：重复关键状态 + 要求只输出一个 JSON。
+4. 长度控制：超过约 24k 字符时从最新往前截断，并在开头注明省略。
+
+私聊消息与群聊消息**交错在同一个记录里**，这是"两个频道上下文实时统一"的实现方式——模型看到的是一份完整的人生，而不是两个割裂的会话。
+
+## 回合流程
+
+```
+POST /turns/next 或 /turns/auto
+  → active.set(sessionId) 互斥
+  → buildContext(character)
+  → chatComplete(provider, model, temperature, maxTokens)
+  → parseAction（容错 JSON 提取 + zod 校验）
+  → validateSemantics（离场不能群聊等）
+  → 失败：带纠正提示重试 1 次（网络错误也退避重试 1 次）
+  → applyAction：写消息 / 改在场状态 / 广播 SSE / 写 turn_logs
+  → sessions.advanceTurn：turnIndex+1，回绕则 round+1
+  → 广播 session + turn-end
+```
+
+- 同一会话同一时间只允许一个生成任务（`409`），自动推进可被 `POST /turns/cancel` 中止（AbortController 透传到 fetch）。
+- 自动推进默认一轮（N 个角色各行动一次），可指定轮数，上限保护避免刷屏。
+- 单回合失败不致命：记录 `turn_logs`、Private 通知 GM、按沉默处理并继续。
+
+## SSE 事件
+
+`GET /api/sessions/:id/events`：
+
+| `type` | 含义 |
+| --- | --- |
+| `message` | 新消息（含 GM、角色、系统、审计） |
+| `character` | 角色信息变化（在场状态等） |
+| `session` | 会话信息变化（阶段、轮次、状态） |
+| `turn-start` / `turn-end` / `turn-status` | 生成进度与 typing 指示 |
+| `error` | 服务端错误提示 |
+
+前端按 `message.id` 去重；未读按房间跟踪 `lastSeenSeq`。
+
+## 提示词与协议
+
+见 [`PROMPT-DESIGN.md`](PROMPT-DESIGN.md)。要点：协议提示词里没有任何人设；把"该不该说、在哪说、是否在场"留给模型判断，把"能不能看到"交给服务器强制。
+
+## 扩展点
+
+- **游戏规则插件**：目前阶段/线索/投票由 GM 主持。若要自动化，可在 `server/engine/` 下新增规则模块，监听 `message` 与 `turn-end` 事件，写入系统消息（`meta.global`）或私聊线索。
+- **更多行动类型**：在 `shared/types.ts` 的 `AiActionName` 与 `server/engine/protocol.ts` 同步新增，并在提示词的协议段补充含义；`applyAction` 增加处理分支。
+- **导演 AI**：用一个不参与扮演的模型读全量消息，产出阶段推进与线索投放建议，GM 一键采纳。
+- **实验导出**：`turn_logs` + `messages` 已包含完整实验数据，可按会话导出 JSONL。
+
+## 已知局限
+
+- 上下文未做摘要压缩，长局会逼近 24k 字符截断线；早期信息会丢失（截断时明确提示）。
+- 未流式输出：单个回合期间 UI 只显示 typing。
+- 消息可见性只在"构建上下文"时判定，因此**中途改变在场状态不会篡改历史消息**，历史按当时状态解释。
+- 单用户单机，无鉴权；不要直接暴露到公网。

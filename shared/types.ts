@@ -67,9 +67,7 @@ export interface Character {
   color: string;
   sortOrder: number;
   createdAt: number;
-}
-
-export interface MessageMeta {
+}export interface MessageMeta {
   /** 本条消息由哪次 AI 行动产生。 */
   action?: AiActionName;
   /** AI 的内心独白，仅 GM 可见（不会进入其他角色上下文）。 */
@@ -137,7 +135,8 @@ export interface CreateSessionInput {
   setting: string;
   phase?: string;
   characters: Array<{
-    name: string;
+    /** 留空时由服务端使用模型名作为角色名。 */
+    name?: string;
     providerId: string;
     model?: string;
     temperature?: number;
@@ -211,15 +210,7 @@ export const CHARACTER_COLORS = [
   '#9bc1bc',
 ] as const;
 
-export const PHASE_PRESETS = [
-  '开场',
-  '自我介绍',
-  '搜证',
-  '公聊讨论',
-  '投票',
-  '复盘',
-  '自由',
-] as const;
+export const PHASE_PRESETS = ['开场', '进行中', '自由', '收尾'] as const;
 
 export const ACTION_LABELS: Record<AiActionName, string> = {
   speak_group: '群聊发言',

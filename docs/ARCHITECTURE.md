@@ -98,9 +98,37 @@ POST /turns/next 或 /turns/auto
 
 前端按 `message.id` 去重；未读按房间跟踪 `lastSeenSeq`。
 
+## 桌面版（Electron）
+
+```
+Electron 主进程（electron/main.cjs）
+  ├─ 选一个空闲端口
+  ├─ spawn 子进程：<electron 可执行文件> --experimental-sqlite? dist/server/index.cjs
+  │     env: PORT / HOST=127.0.0.1 / DATA_DIR(用户数据目录) / WEB_DIST(前端构建产物)
+  └─ 轮询 /api/health 就绪后，BrowserWindow 加载 http://127.0.0.1:<端口>/
+```
+
+- 后端通过 `scripts/build-server.mjs`（esbuild）打包成单文件 `dist/server/index.cjs`，Express 与依赖全部内联，不依赖 `node_modules`。
+- `node:sqlite` 在部分 Node 版本仍是实验特性：主进程探测一次，必要时给子进程加 `--experimental-sqlite`。
+- 主进程通过 `ELECTRON_RUN_AS_NODE=1` 让同一个可执行文件以 Node 模式运行后端，因此打包后不需要额外安装 Node。
+- 数据目录固定为系统用户数据目录（如 Windows 下 `%APPDATA%/STORY No.37/data`），与安装目录分离。
+- 打包由 electron-builder 完成（`npm run dist:win`），输出 NSIS 安装器到 `release/`。
+- 未来 Android 客户端可直接复用同一套 HTTP + SSE API（连接到局域网内的桌面实例或自建服务端）。
+
+## 配置项（环境变量）
+
+| 变量 | 默认 | 说明 |
+| --- | --- | --- |
+| `PORT` | `8787` | 监听端口（桌面版自动分配空闲端口） |
+| `HOST` | `127.0.0.1` | 监听地址，改成 `0.0.0.0` 可供局域网设备访问 |
+| `DATA_DIR` | `<仓库>/data` | SQLite 数据目录 |
+| `WEB_DIST` | `<仓库>/dist/web` | 前端构建产物目录（桌面版指向应用内资源） |
+| `APP_ROOT` | 自动推断 | 覆盖仓库根目录推断 |
+| `TURN_TIMEOUT_MS` | `120000` | 单个 AI 回合超时 |
+
 ## 提示词与协议
 
-见 [`PROMPT-DESIGN.md`](PROMPT-DESIGN.md)。要点：协议提示词里没有任何人设；把"该不该说、在哪说、是否在场"留给模型判断，把"能不能看到"交给服务器强制。
+见 [`PROMPT-DESIGN.md`](PROMPT-DESIGN.md)。要点：协议提示词里没有任何人设；把"该不该说、在哪说、是否在场"留给模型判断，把"能不能看到"交给服务器强制；"看到什么"由 GM 描述，模型不得自行补充剧情。
 
 ## 扩展点
 
@@ -111,7 +139,7 @@ POST /turns/next 或 /turns/auto
 
 ## 已知局限
 
-- 上下文未做摘要压缩，长局会逼近 24k 字符截断线；早期信息会丢失（截断时明确提示）。
+- 上下文未做摘要压缩，长会话会逼近 24k 字符截断线；早期信息会丢失（截断时明确提示）。
 - 未流式输出：单个回合期间 UI 只显示 typing。
 - 消息可见性只在"构建上下文"时判定，因此**中途改变在场状态不会篡改历史消息**，历史按当时状态解释。
-- 单用户单机，无鉴权；不要直接暴露到公网。
+- 单用户单机，无鉴权；不要直接把端口暴露到公网。

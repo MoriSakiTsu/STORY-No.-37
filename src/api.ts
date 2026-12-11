@@ -118,7 +118,8 @@ export async function testProvider(id: string): Promise<TestProviderResult> {
 /* ------------------------------------------------------------------ */
 
 export interface CharacterInput {
-  name: string;
+  /** 留空时由服务端使用模型名。 */
+  name?: string;
   providerId: string;
   model?: string;
   temperature?: number;

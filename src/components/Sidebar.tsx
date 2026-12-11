@@ -64,7 +64,7 @@ export function Sidebar({
         <div className="brand-mark">37</div>
         <div className="brand-text">
           <h1 className="brand-title">STORY No.37</h1>
-          <p className="brand-sub">AI 剧本杀实验场</p>
+          <p className="brand-sub">多人 AI 对话</p>
         </div>
         <button type="button" className="icon-btn sidebar-close" onClick={onClose} aria-label="关闭会话列表">
           ×
@@ -87,8 +87,8 @@ export function Sidebar({
           </button>
           {pickerOpen ? (
             <div className="session-dropdown">
-              <div className="dropdown-label">全部实验局</div>
-              {sessions.length === 0 ? <div className="dropdown-empty">还没有实验局</div> : null}
+              <div className="dropdown-label">全部会话</div>
+              {sessions.length === 0 ? <div className="dropdown-empty">还没有会话</div> : null}
               {sessions.map((item) => (
                 <button
                   key={item.session.id}
@@ -123,7 +123,7 @@ export function Sidebar({
                   onClose();
                 }}
               >
-                ＋ 新建一局
+                ＋ 新建会话
               </button>
             </div>
           ) : null}
@@ -150,7 +150,7 @@ export function Sidebar({
             ) : null}
           </span>
           <span className="room-info">
-            <span className="room-title">审判大厅</span>
+            <span className="room-title">群聊</span>
             <span className="room-sub">群聊 · 所有在场角色可见</span>
           </span>
           {groupTyping ? (
@@ -166,7 +166,7 @@ export function Sidebar({
 
         {characters.length === 0 ? (
           <p className="rooms-empty">
-            {detail ? '还没有 AI 角色，去「主持台」添加。' : '创建一局后，这里会列出每个 AI 的私聊。'}
+            {detail ? '还没有 AI 角色，去「会话设置」添加。' : '创建会话后，这里会列出每个 AI 的私聊。'}
           </p>
         ) : null}
 
@@ -207,7 +207,7 @@ export function Sidebar({
 
       <footer className="sidebar-footer">
         <button type="button" className="btn btn-primary new-session-btn" onClick={onNewSession}>
-          ＋ 新建一局
+          ＋ 新建会话
         </button>
         <button type="button" className="btn" onClick={onOpenSettings}>
           设置

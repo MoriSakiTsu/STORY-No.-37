@@ -53,7 +53,7 @@ export function ChatHeader({
 
       <div className="chat-title">
         <div className="chat-title-line">
-          <h1>{room.kind === 'group' ? '审判大厅' : `与 ${privateCharacter?.name ?? '角色'} 的私聊`}</h1>
+          <h1>{room.kind === 'group' ? '群聊' : `与 ${privateCharacter?.name ?? '角色'} 的私聊`}</h1>
           <span className={`status-chip status-${session.status}`}>{STATUS_LABELS[session.status]}</span>
         </div>
         <p className="chat-subtitle">
@@ -122,7 +122,7 @@ export function ChatHeader({
           </button>
         ) : null}
         <button type="button" className="btn btn-sm" onClick={onOpenDirector}>
-          主持台
+          会话设置
         </button>
         <button
           type="button"

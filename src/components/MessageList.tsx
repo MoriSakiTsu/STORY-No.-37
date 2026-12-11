@@ -77,11 +77,11 @@ export function MessageList({ messages, characters, room, typingCharacter }: Mes
   }, [typingId]);
 
   const characterById = new Map(characters.map((character) => [character.id, character]));
-  const emptyTitle = room.kind === 'group' ? '审判大厅还很安静' : '还没有私聊消息';
+  const emptyTitle = room.kind === 'group' ? '群聊还很安静' : '还没有私聊消息';
   const emptyText =
     room.kind === 'group'
       ? characters.length === 0
-        ? '本局还没有角色。打开「主持台」添加角色，或到「设置」检查模型渠道。'
+        ? '本会话还没有角色。打开「会话设置」添加角色，或到「设置」检查模型渠道。'
         : '点击右上角「下一回合」让角色开始行动，也可以直接以 GM 身份发言。'
       : '在下方输入框单独询问该角色，其他角色看不到这段对话。';
 

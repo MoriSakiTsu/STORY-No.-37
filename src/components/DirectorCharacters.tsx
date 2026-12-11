@@ -203,10 +203,6 @@ export function AddCharacterForm({ sessionId, providers, onChanged }: AddCharact
   const [busy, setBusy] = useState(false);
 
   const add = async () => {
-    if (!name.trim()) {
-      toast('请填写角色名', 'error');
-      return;
-    }
     if (!providerId) {
       toast('请选择模型渠道', 'error');
       return;
@@ -219,7 +215,7 @@ export function AddCharacterForm({ sessionId, providers, onChanged }: AddCharact
     setBusy(true);
     try {
       await addCharacter(sessionId, {
-        name: name.trim(),
+        name: name.trim() || undefined,
         providerId,
         model: model.trim() || undefined,
         temperature: temp,
@@ -238,12 +234,12 @@ export function AddCharacterForm({ sessionId, providers, onChanged }: AddCharact
   return (
     <div className="char-row char-row-new">
       <div className="char-fields">
-        <Field label="新角色名字">
+        <Field label="名字" hint="留空时使用模型名。">
           <input
             className="input"
             value={name}
             onChange={(event) => setName(event.target.value)}
-            placeholder="例如：管家"
+            placeholder="留空使用模型名"
           />
         </Field>
         <Field label="模型渠道">

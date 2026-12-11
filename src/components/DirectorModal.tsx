@@ -20,7 +20,7 @@ interface DirectorModalProps {
   onClose: () => void;
 }
 
-/** 主持台：基本信息、局状态、角色管理、删除本局。 */
+/** 会话设置：基本信息、会话状态、角色管理、删除会话。 */
 export function DirectorModal({
   detail,
   providers,
@@ -45,7 +45,7 @@ export function DirectorModal({
 
   const saveInfo = async () => {
     if (!title.trim()) {
-      toast('局标题不能为空', 'error');
+      toast('会话标题不能为空', 'error');
       return;
     }
     setSavingInfo(true);
@@ -55,7 +55,7 @@ export function DirectorModal({
         setting,
         phase: effectivePhase,
       });
-      toast('本局设定已保存', 'success');
+      toast('会话设定已保存', 'success');
       onChanged();
     } catch (error) {
       toast(errorMessage(error), 'error');
@@ -68,7 +68,7 @@ export function DirectorModal({
     setStatusBusy(true);
     try {
       await updateSession(session.id, { status });
-      toast(`局状态已更新为「${STATUS_LABELS[status]}」`, 'success');
+      toast(`会话状态已更新为「${STATUS_LABELS[status]}」`, 'success');
       onChanged();
     } catch (error) {
       toast(errorMessage(error), 'error');
@@ -81,7 +81,7 @@ export function DirectorModal({
     setDeleting(true);
     try {
       await deleteSession(session.id);
-      toast('本局已删除', 'success');
+      toast('会话已删除', 'success');
       onDeleted();
     } catch (error) {
       toast(errorMessage(error), 'error');
@@ -91,8 +91,8 @@ export function DirectorModal({
 
   return (
     <Modal
-      title="主持台"
-      subtitle="调整设定、阶段与角色配置；这些改动会即时同步给所有已连接的观察端。"
+      title="会话设置"
+      subtitle="调整会话设定、阶段与角色配置。"
       onClose={onClose}
       wide
       footer={
@@ -104,7 +104,7 @@ export function DirectorModal({
       <section className="modal-section">
         <h3 className="section-title">基本信息</h3>
         <div className="form-grid">
-          <Field label="标题">
+          <Field label="会话标题">
             <input
               className="input"
               value={title}
@@ -117,7 +117,7 @@ export function DirectorModal({
               rows={4}
               value={setting}
               onChange={(event) => setSetting(event.target.value)}
-              placeholder="写下本局的世界观、人物关系、案发背景。所有 AI 都会看到这段文字。"
+              placeholder="写下本会话的情境、人物关系与背景。所有 AI 都会看到这段文字。"
             />
           </Field>
           <div className="form-grid grid-2">
@@ -140,7 +140,7 @@ export function DirectorModal({
                 className="input"
                 value={customPhase}
                 onChange={(event) => setCustomPhase(event.target.value)}
-                placeholder="例如：第二轮搜证"
+                placeholder="例如：自由讨论"
               />
             </Field>
           </div>
@@ -163,7 +163,7 @@ export function DirectorModal({
 
       <section className="modal-section">
         <div className="section-head">
-          <h3 className="section-title">局状态</h3>
+          <h3 className="section-title">会话状态</h3>
           <span className={`status-chip status-${session.status}`}>
             {STATUS_LABELS[session.status]}
           </span>
@@ -219,7 +219,7 @@ export function DirectorModal({
       <section className="modal-section danger-zone">
         <h3 className="section-title">危险区</h3>
         <p className="section-empty">
-          删除本局会移除所有消息、回合日志与角色配置，且无法恢复。
+          删除会话会移除所有消息、回合日志与角色配置，且无法恢复。
         </p>
         {confirmDelete ? (
           <div className="row-actions">
@@ -229,7 +229,7 @@ export function DirectorModal({
               onClick={() => void removeSession()}
               disabled={deleting}
             >
-              {deleting ? '删除中…' : '确认删除本局'}
+              {deleting ? '删除中…' : '确认删除会话'}
             </button>
             <button
               type="button"
@@ -246,7 +246,7 @@ export function DirectorModal({
             className="btn btn-sm btn-danger-ghost"
             onClick={() => setConfirmDelete(true)}
           >
-            删除本局
+            删除会话
           </button>
         )}
       </section>

@@ -128,7 +128,7 @@ export default function App() {
           <header className="chat-header chat-header-empty">
             <div className="chat-title">
               <h1>STORY No.37</h1>
-              <p className="chat-subtitle">AI 剧本杀实验场</p>
+              <p className="chat-subtitle">多人 AI 对话</p>
             </div>
           </header>
         )}
@@ -144,11 +144,11 @@ export default function App() {
             <span className="empty-mark">◈</span>
             <h2>开始一场实验</h2>
             <p>
-              和多名 AI 角色同场玩一场剧本杀。创建一局、设定角色，然后在审判大厅里观察它们如何试探、撒谎与结盟。
+              和多个 AI 角色在同一个群里对话。创建会话、设定情境与角色，然后观察它们如何交流、试探与结盟。
             </p>
             <div className="empty-actions">
               <button type="button" className="btn btn-primary" onClick={() => setModal('setup')}>
-                ＋ 新建一局
+                ＋ 新建会话
               </button>
               <button type="button" className="btn" onClick={() => setModal('settings')}>
                 配置模型渠道

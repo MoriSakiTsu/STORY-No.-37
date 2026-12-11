@@ -156,7 +156,8 @@ api.post('/providers/:id/test', async (req, res) => {
 /* ------------------------------------------------------------------ */
 
 const characterInputSchema = z.object({
-  name: z.string().min(1).max(40),
+  /** 留空时自动使用模型名。 */
+  name: z.string().max(40).optional(),
   providerId: z.string().min(1),
   model: z.string().max(120).optional(),
   temperature: z.number().min(0).max(2).optional(),
@@ -165,6 +166,29 @@ const characterInputSchema = z.object({
   present: z.boolean().optional(),
   location: z.string().max(80).optional(),
 });
+
+/**
+ * 角色名解析：不主动起名字。
+ * 用户没填名字时用模型名（渠道默认模型），同名时自动追加序号。
+ */
+function resolveCharacterName(
+  desired: string | undefined,
+  provider: { kind: string; defaultModel: string },
+  model: string | undefined,
+  takenNames: ReadonlySet<string>,
+): string {
+  const base =
+    (desired ?? '').trim() ||
+    (model ?? '').trim() ||
+    provider.defaultModel.trim() ||
+    '未命名模型';
+  if (!takenNames.has(base)) return base;
+  for (let index = 2; index < 1000; index += 1) {
+    const candidate = `${base} ${index}`;
+    if (!takenNames.has(candidate)) return candidate;
+  }
+  return `${base} ${Date.now()}`;
+}
 
 const createSessionSchema = z.object({
   title: z.string().min(1).max(120),
@@ -188,18 +212,15 @@ api.get('/sessions', (_req, res) => {
 
 api.post('/sessions', (req, res) => {
   const input = parseBody(createSessionSchema, req);
-  const chars = input.characters ?? [];
-  for (const [index, char] of chars.entries()) {
-    if (!providers.get(char.providerId)) {
-      throw new HttpError(400, `第 ${index + 1} 个角色的模型渠道不存在`);
-    }
-  }
-  const names = new Set<string>();
-  for (const char of chars) {
-    const key = char.name.trim().toLowerCase();
-    if (names.has(key)) throw new HttpError(400, `角色名「${char.name}」重复`);
-    names.add(key);
-  }
+  const rawCharacters = input.characters ?? [];
+  const taken = new Set<string>();
+  const chars = rawCharacters.map((char, index) => {
+    const provider = providers.getWithSecret(char.providerId);
+    if (!provider) throw new HttpError(400, `第 ${index + 1} 个角色的模型渠道不存在`);
+    const name = resolveCharacterName(char.name, provider, char.model, taken);
+    taken.add(name);
+    return { ...char, name };
+  });
   const created = sessions.create({
     title: input.title,
     setting: input.setting ?? '',
@@ -207,9 +228,6 @@ api.post('/sessions', (req, res) => {
     characters: chars,
     colors: CHARACTER_COLORS,
   });
-  if (chars.length > 0) {
-    db.prepare(`UPDATE sessions SET status = 'setup' WHERE id = ?`).run(created.session.id);
-  }
   res.status(201).json(created);
 });
 
@@ -266,7 +284,7 @@ api.post('/sessions/:id/start', (req, res) => {
     channel: 'group',
     senderType: 'system',
     senderName: '系统',
-    content: `【开始】本局「${session.title}」开始。当前阶段：${session.phase}。`,
+    content: `【开始】会话「${session.title}」开始。当前阶段：${session.phase}。`,
     meta: { global: true },
   });
   if (updated) emit(session.id, { type: 'session', session: updated });
@@ -280,13 +298,13 @@ api.post('/sessions/:id/start', (req, res) => {
 api.post('/sessions/:id/characters', (req, res) => {
   const session = requireSession(req.params.id!);
   const input = parseBody(characterInputSchema, req);
-  if (!providers.get(input.providerId)) throw new HttpError(400, '模型渠道不存在');
+  const provider = providers.getWithSecret(input.providerId);
+  if (!provider) throw new HttpError(400, '模型渠道不存在');
   const existing = characters.forSession(session.id);
-  if (existing.some((c) => c.name.toLowerCase() === input.name.trim().toLowerCase())) {
-    throw new HttpError(400, `角色名「${input.name}」重复`);
-  }
+  const taken = new Set(existing.map((c) => c.name));
+  const name = resolveCharacterName(input.name, provider, input.model, taken);
   const color = input.color || CHARACTER_COLORS[existing.length % CHARACTER_COLORS.length]!;
-  const created = characters.create(session.id, { ...input, color });
+  const created = characters.create(session.id, { ...input, name, color });
   emit(session.id, { type: 'character', character: created });
   res.status(201).json({ character: created });
 });

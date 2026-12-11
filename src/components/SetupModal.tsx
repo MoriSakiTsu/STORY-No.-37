@@ -45,7 +45,7 @@ export function SetupModal({ providers, defaultTitle, onClose, onCreated }: Setu
   const [rows, setRows] = useState<CharacterDraft[]>(() => [
     {
       key: 1,
-      name: '角色 1',
+      name: '',
       providerId: defaultProviderId,
       model: '',
       temperature: '0.8',
@@ -53,7 +53,7 @@ export function SetupModal({ providers, defaultTitle, onClose, onCreated }: Setu
     },
     {
       key: 2,
-      name: '角色 2',
+      name: '',
       providerId: defaultProviderId,
       model: '',
       temperature: '0.8',
@@ -74,7 +74,7 @@ export function SetupModal({ providers, defaultTitle, onClose, onCreated }: Setu
       ...prev,
       {
         key: index,
-        name: `角色 ${index}`,
+        name: '',
         providerId: defaultProviderId,
         model: '',
         temperature: '0.8',
@@ -104,21 +104,17 @@ export function SetupModal({ providers, defaultTitle, onClose, onCreated }: Setu
     const characters: CreateSessionInput['characters'] = [];
     for (const row of rows) {
       const name = row.name.trim();
-      if (!name) {
-        toast('每个角色都需要名字', 'error');
-        return null;
-      }
       if (!row.providerId) {
         toast('请为每个角色选择模型渠道', 'error');
         return null;
       }
       const temperature = Number(row.temperature);
       if (!Number.isFinite(temperature) || temperature < 0 || temperature > 2) {
-        toast(`角色「${name}」的温度需要在 0 ~ 2 之间`, 'error');
+        toast(`角色「${name || '未命名'}」的温度需要在 0 ~ 2 之间`, 'error');
         return null;
       }
       characters.push({
-        name,
+        name: name || undefined,
         providerId: row.providerId,
         model: row.model.trim() || undefined,
         temperature,
@@ -138,12 +134,12 @@ export function SetupModal({ providers, defaultTitle, onClose, onCreated }: Setu
       if (mode === 'start') {
         try {
           await startSession(created.session.id);
-          toast('实验局已创建并开始', 'success');
+          toast('会话已创建并开始', 'success');
         } catch (error) {
           toast(errorMessage(error), 'error');
         }
       } else {
-        toast('实验局已创建', 'success');
+        toast('会话已创建', 'success');
       }
       onCreated(created.session.id);
     } catch (error) {
@@ -156,7 +152,7 @@ export function SetupModal({ providers, defaultTitle, onClose, onCreated }: Setu
   return (
     <Modal
       title="新建一局"
-      subtitle="设定世界与角色，AI 会以各自视角参与这场剧本杀。"
+      subtitle="设定情境与角色，AI 会以各自视角参与这场对话。"
       onClose={onClose}
       wide
       footer={
@@ -235,17 +231,18 @@ export function SetupModal({ providers, defaultTitle, onClose, onCreated }: Setu
         </div>
 
         {rows.length === 0 ? (
-          <p className="section-empty">还没有角色。可以「仅创建」后在主持台添加角色。</p>
+          <p className="section-empty">还没有角色。可以「仅创建」后在会话设置中添加角色。</p>
         ) : null}
 
         {rows.map((row) => (
           <div key={row.key} className="char-row">
             <div className="char-fields">
-              <Field label="名字">
+              <Field label="名字" hint="留空时使用模型名。">
                 <input
                   className="input"
                   value={row.name}
                   onChange={(event) => patchRow(row.key, { name: event.target.value })}
+                  placeholder="留空使用模型名"
                 />
               </Field>
               <Field label="模型渠道">

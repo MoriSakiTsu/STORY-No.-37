@@ -5,10 +5,14 @@
  *
  * 结构：主进程负责窗口；后端以独立子进程运行（Electron 自带的 Node），
  * 监听随机端口，前端由该服务托管。关闭窗口即退出，数据存放在系统用户数据目录。
+ *
+ * 日志：后端子进程的输出会同时写到 <userData>/server.log，
+ * 便于窗口无法打开时排查问题。
  */
 
 const { app, BrowserWindow, dialog, shell } = require('electron');
 const { spawn } = require('node:child_process');
+const fs = require('node:fs');
 const net = require('node:net');
 const path = require('node:path');
 
@@ -18,11 +22,28 @@ app.setName(APP_NAME);
 let mainWindow = null;
 let serverProcess = null;
 let shuttingDown = false;
+let logPath = null;
 
 function serverEntry() {
   return app.isPackaged
     ? path.join(process.resourcesPath, 'app', 'dist', 'server', 'index.cjs')
     : path.join(__dirname, '..', 'dist', 'server', 'index.cjs');
+}
+
+function log(line) {
+  // 打包后从资源管理器启动时 stdout 可能不可用，写日志文件兜底。
+  try {
+    process.stdout.write(line);
+  } catch {
+    /* ignore */
+  }
+  if (logPath) {
+    try {
+      fs.appendFileSync(logPath, line);
+    } catch {
+      /* ignore */
+    }
+  }
 }
 
 /**
@@ -78,6 +99,16 @@ async function startServer() {
     : path.join(app.getPath('userData'), 'data');
   const webDist = path.join(path.dirname(entry), '..', 'web');
 
+  logPath = path.join(app.getPath('userData'), 'server.log');
+  try {
+    fs.mkdirSync(app.getPath('userData'), { recursive: true });
+    fs.writeFileSync(logPath, `# STORY No.37 ${new Date().toISOString()} 启动\n`);
+  } catch {
+    logPath = null;
+  }
+  log(`[desktop] 入口: ${entry}\n[desktop] 数据目录: ${dataDir}\n[desktop] 前端目录: ${webDist}\n`);
+  log(`[desktop] 入口存在: ${fs.existsSync(entry)}；前端存在: ${fs.existsSync(path.join(webDist, 'index.html'))}\n`);
+
   const child = spawn(process.execPath, [...nodeSqliteFlags(), entry], {
     cwd: path.dirname(entry),
     env: {
@@ -97,15 +128,15 @@ async function startServer() {
   const collect = (chunk) => {
     const text = chunk.toString();
     output = (output + text).slice(-4000);
-    process.stdout.write(text);
+    log(text);
   };
   child.stdout.on('data', collect);
   child.stderr.on('data', collect);
 
   child.once('exit', (code) => {
+    log(`[desktop] 后端子进程退出: code=${code}\n`);
     if (shuttingDown) return;
     const message = `对话服务异常退出（退出码 ${code ?? 'unknown'}）\n\n${output}`.trim();
-    console.error(message);
     // 窗口已经打开时提醒用户；启动阶段交给 waitForHealth 的超时处理，避免重复弹窗。
     if (mainWindow) {
       dialog.showErrorBox('后台服务已退出', message);
@@ -146,13 +177,14 @@ async function createWindow() {
   win.once('ready-to-show', () => win.show());
 
   await win.loadURL(`http://127.0.0.1:${port}/`);
+  log(`[desktop] 窗口已加载 http://127.0.0.1:${port}/\n`);
 
   // 无头冒烟：截图后退出，用于自动化验证桌面壳是否正常。
   const smokeShot = process.env.STORY37_SMOKE_SHOT;
   if (smokeShot) {
     await new Promise((resolve) => setTimeout(resolve, 2000));
     const image = await win.webContents.capturePage();
-    require('node:fs').writeFileSync(smokeShot, image.toPNG());
+    fs.writeFileSync(smokeShot, image.toPNG());
     console.log(`[desktop] smoke screenshot: ${smokeShot}`);
     app.quit();
   }
@@ -178,10 +210,9 @@ if (!gotLock) {
   });
 
   app.whenReady().then(createWindow).catch((error) => {
-    dialog.showErrorBox(
-      'STORY No.37 启动失败',
-      String(error instanceof Error ? error.message : error),
-    );
+    const message = String(error instanceof Error ? error.message : error);
+    log(`[desktop] 启动失败: ${message}\n`);
+    dialog.showErrorBox('STORY No.37 启动失败', `${message}\n\n日志：${logPath ?? '（不可用）'}`);
     app.quit();
   });
 }

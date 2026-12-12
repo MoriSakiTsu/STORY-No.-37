@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { errorMessage, listTurnLogs } from '../api';
 import type { TurnLog } from '../types';
 import { actionLabel, formatLatency, formatTime } from '../format';
+import { Icon } from './Icon';
 import { PanelSkeleton } from './Skeleton';
 
 interface ObserverLogsProps {
@@ -73,7 +74,15 @@ function LogItem({ log }: { log: TurnLog }) {
         <span className="log-meta">
           第 {log.round} 轮 · {formatLatency(log.latencyMs)} · {formatTime(log.createdAt)}
         </span>
-        {hasDetail ? <span className="log-caret">{open ? '▴' : '▾'}</span> : null}
+        {hasDetail ? (
+          <span className="log-caret">
+            <Icon
+              name="chevron-down"
+              size={12}
+              style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.12s' }}
+            />
+          </span>
+        ) : null}
       </button>
 
       {log.error ? <p className="log-error-text">{log.error}</p> : null}

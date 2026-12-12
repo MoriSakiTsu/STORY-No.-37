@@ -8,13 +8,13 @@ interface AvatarProps {
   title?: string;
 }
 
-/** 角色色块头像：底色取 character.color，显示名字首字。 */
+/** 角色头像：中性底色 + 角色色描边与字色，避免整屏彩色块。 */
 export function Avatar({ name, color, size = 'md', dim = false, title }: AvatarProps) {
   const initial = name.trim().charAt(0) || '?';
-  const style: CSSProperties = {
-    background: color || '#7aa2ff',
+  const style = {
+    '--avatar-color': color || '#8a867d',
     ...(dim ? { opacity: 0.45 } : {}),
-  };
+  } as CSSProperties;
   return (
     <span className={`avatar avatar-${size}`} style={style} title={title ?? name} aria-hidden="true">
       {initial}

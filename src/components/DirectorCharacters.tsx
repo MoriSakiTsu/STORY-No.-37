@@ -9,6 +9,7 @@ import {
 } from '../api';
 import { Avatar } from './Avatar';
 import { Field } from './Field';
+import { Icon } from './Icon';
 import { useToast } from './Toast';
 
 /* ------------------------------------------------------------------ */
@@ -234,7 +235,7 @@ export function AddCharacterForm({ sessionId, providers, onChanged }: AddCharact
   return (
     <div className="char-row char-row-new">
       <div className="char-fields">
-        <Field label="名字" hint="留空时使用模型名。">
+        <Field label="名字">
           <input
             className="input"
             value={name}
@@ -281,7 +282,12 @@ export function AddCharacterForm({ sessionId, providers, onChanged }: AddCharact
           onClick={() => void add()}
           disabled={busy}
         >
-          {busy ? '添加中…' : '＋ 添加角色'}
+          {busy ? '添加中…' : (
+            <>
+              <Icon name="plus" size={13} />
+              添加角色
+            </>
+          )}
         </button>
       </div>
     </div>

@@ -55,9 +55,7 @@ export function ObserverStats({ sessionId, refreshKey }: ObserverStatsProps) {
           <div key={character.characterId} className="stat-row">
             <div className="stat-head">
               <Avatar name={character.name} color={character.color} size="sm" />
-              <span className="stat-name" style={{ color: character.color }}>
-                {character.name}
-              </span>
+              <span className="stat-name">{character.name}</span>
               <span
                 className={`presence ${character.present ? 'on' : 'off'}`}
                 title={character.present ? '在场' : '离场'}

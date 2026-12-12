@@ -5,6 +5,8 @@ import { Avatar } from './Avatar';
 interface MessageItemProps {
   message: ChatMessage;
   character: Character | null;
+  /** 群聊使用扁平行（无气泡），私聊使用气泡。 */
+  flat?: boolean;
 }
 
 function formatTime(timestamp: number): string {
@@ -25,7 +27,7 @@ function formatTime(timestamp: number): string {
  * - GM 右侧主色气泡；角色左侧气泡，名字用角色色。
  * - 带 thought / actionDetail 的 AI 消息可展开「查看内心」。
  */
-export function MessageItem({ message, character }: MessageItemProps) {
+export function MessageItem({ message, character, flat = false }: MessageItemProps) {
   const [expanded, setExpanded] = useState(false);
   const meta = message.meta;
   const gmOnly = meta?.gmOnly === true;
@@ -54,16 +56,13 @@ export function MessageItem({ message, character }: MessageItemProps) {
 
   const self = message.senderType === 'gm';
   const hasInner = Boolean(meta?.thought || meta?.actionDetail);
-  const nameColor = self ? 'var(--muted)' : character?.color ?? '#7aa2ff';
 
   return (
-    <div className={`message ${self ? 'row-self' : 'row-other'}`}>
+    <div className={`message ${self ? 'row-self' : 'row-other'}${flat ? ' message-flat' : ''}`}>
       {!self && <Avatar name={message.senderName} color={character?.color} size="md" />}
       <div className="message-main">
         <div className="message-head">
-          <span className="msg-name" style={{ color: nameColor }}>
-            {message.senderName}
-          </span>
+          <span className="msg-name">{message.senderName}</span>
           <span className="msg-time">{formatTime(message.createdAt)}</span>
           {hasInner ? (
             <button
@@ -93,7 +92,7 @@ export function MessageItem({ message, character }: MessageItemProps) {
           </div>
         ) : null}
       </div>
-      {self && <Avatar name="GM" color="var(--primary)" size="md" title="GM" />}
+      {self && <Avatar name="GM" color="#8a867d" size="md" title="GM" />}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 {
   "name": "story-no-37",
   "private": true,
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "本地运行的多模型对话实验平台：一个群聊、每个 AI 一个与 GM 的私聊，支持在场/离场与回合推进。",
   "author": "MoriSakiTsu",
   "license": "GPL-3.0",

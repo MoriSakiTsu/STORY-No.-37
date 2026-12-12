@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Character, ChatMessage } from '../../shared/types';
 import type { Room } from '../types';
+import { Icon } from './Icon';
 import { MessageItem } from './MessageItem';
 import { TypingIndicator } from './TypingIndicator';
 
@@ -90,7 +91,9 @@ export function MessageList({ messages, characters, room, typingCharacter }: Mes
       <div className="message-list" ref={scrollRef} onScroll={handleScroll}>
         {messages.length === 0 ? (
           <div className="chat-empty">
-            <span className="chat-empty-mark">◈</span>
+            <span className="chat-empty-mark">
+              <Icon name="message" size={18} />
+            </span>
             <h3>{emptyTitle}</h3>
             <p>{emptyText}</p>
           </div>
@@ -100,6 +103,7 @@ export function MessageList({ messages, characters, room, typingCharacter }: Mes
               key={message.id}
               message={message}
               character={message.senderId ? characterById.get(message.senderId) ?? null : null}
+              flat={room.kind === 'group'}
             />
           ))
         )}

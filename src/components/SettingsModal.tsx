@@ -9,6 +9,7 @@ import {
 } from '../api';
 import { PROVIDER_KIND_LABELS } from '../labels';
 import { Field } from './Field';
+import { Icon } from './Icon';
 import { Modal } from './Modal';
 import { useToast } from './Toast';
 
@@ -401,7 +402,12 @@ export function SettingsModal({ providers, onProvidersChanged, onClose }: Settin
             onClick={() => void create()}
             disabled={creating}
           >
-            {creating ? '添加中…' : '＋ 添加渠道'}
+            {creating ? '添加中…' : (
+              <>
+                <Icon name="plus" size={13} />
+                添加渠道
+              </>
+            )}
           </button>
         </div>
       </section>

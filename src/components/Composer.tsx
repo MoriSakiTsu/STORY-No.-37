@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { DicePopover } from './DicePopover';
+import { Icon } from './Icon';
 
 interface ComposerProps {
   placeholder: string;
@@ -8,9 +10,10 @@ interface ComposerProps {
   onSend: (content: string) => Promise<boolean>;
 }
 
-/** GM 输入区：Enter 发送，Shift+Enter 换行，自动增高至 160px。 */
+/** GM 输入区：Enter 发送，Shift+Enter 换行；左侧骰子判定，右侧发送。 */
 export function Composer({ placeholder, hint, disabled, sending, onSend }: ComposerProps) {
   const [value, setValue] = useState('');
+  const [diceOpen, setDiceOpen] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   useEffect(() => {
@@ -30,7 +33,20 @@ export function Composer({ placeholder, hint, disabled, sending, onSend }: Compo
 
   return (
     <div className="composer">
+      {diceOpen ? <DicePopover onClose={() => setDiceOpen(false)} /> : null}
       <div className="composer-box">
+        <div className="composer-tools">
+          <button
+            type="button"
+            className={`dice-trigger${diceOpen ? ' open' : ''}`}
+            onClick={() => setDiceOpen((open) => !open)}
+            title="骰子判定"
+            aria-label="骰子判定"
+          >
+            <Icon name="dice" size={15} />
+            <span>骰子</span>
+          </button>
+        </div>
         <textarea
           ref={textareaRef}
           className="composer-input"
@@ -52,7 +68,7 @@ export function Composer({ placeholder, hint, disabled, sending, onSend }: Compo
           disabled={disabled || sending || value.trim().length === 0}
           onClick={() => void submit()}
         >
-          {sending ? <span className="spinner" aria-hidden="true" /> : null}
+          {sending ? <span className="spinner" aria-hidden="true" /> : <Icon name="send" size={13} />}
           {sending ? '发送中' : '发送'}
         </button>
       </div>

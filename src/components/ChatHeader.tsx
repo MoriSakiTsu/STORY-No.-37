@@ -1,6 +1,8 @@
+import type { CSSProperties } from 'react';
 import type { Character, GameSession } from '../../shared/types';
 import type { Room } from '../types';
 import { STATUS_LABELS } from '../labels';
+import { Icon } from './Icon';
 
 interface ChatHeaderProps {
   room: Room;
@@ -48,7 +50,7 @@ export function ChatHeader({
         aria-label="显示会话列表"
         title="会话列表"
       >
-        ☰
+        <Icon name="menu" size={16} />
       </button>
 
       <div className="chat-title">
@@ -71,11 +73,7 @@ export function ChatHeader({
             <span
               key={character.id}
               className="roster-chip"
-              style={{
-                color: character.color,
-                borderColor: `${character.color}55`,
-                background: `${character.color}14`,
-              }}
+              style={{ '--chip-color': character.color } as CSSProperties}
               title={`${character.name}（在场）`}
             >
               {character.name}
@@ -131,7 +129,7 @@ export function ChatHeader({
           title={observerOpen ? '收起观察台' : '展开观察台'}
           aria-label="切换观察台"
         >
-          ◫
+          <Icon name="panel" size={16} />
         </button>
       </div>
     </header>

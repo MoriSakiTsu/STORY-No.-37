@@ -126,6 +126,12 @@ Electron 主进程（electron/main.cjs）
 | `APP_ROOT` | 自动推断 | 覆盖仓库根目录推断 |
 | `TURN_TIMEOUT_MS` | `120000` | 单个 AI 回合超时 |
 
+## 骰子判定
+
+- 纯前端功能（`src/lib/dice.ts` + `src/components/DicePopover.tsx`）：`crypto.getRandomValues` + 拒绝采样，保证均匀分布；不经过服务器、不写数据库、不自动发送给 AI。
+- 系统提示词（`server/prompts/systemPrompt.ts` 第五节）告诉 AI 骰子存在，但要求它只能私聊 GM 请求判定，不能自行掷骰或编造结果。
+- GM 掷骰后自行编辑措辞，作为普通消息发给 AI；AI 感知不到"这是骰子结果"，只看到叙述。
+
 ## 提示词与协议
 
 见 [`PROMPT-DESIGN.md`](PROMPT-DESIGN.md)。要点：协议提示词里没有任何人设；把"该不该说、在哪说、是否在场"留给模型判断，把"能不能看到"交给服务器强制；"看到什么"由 GM 描述，模型不得自行补充剧情。

@@ -3,6 +3,7 @@ import type { Character, SessionDetail, SessionSummary } from '../../shared/type
 import type { Room } from '../types';
 import { STATUS_LABELS } from '../labels';
 import { Avatar } from './Avatar';
+import { Icon } from './Icon';
 
 interface SidebarProps {
   sessions: SessionSummary[];
@@ -67,7 +68,7 @@ export function Sidebar({
           <p className="brand-sub">多人 AI 对话</p>
         </div>
         <button type="button" className="icon-btn sidebar-close" onClick={onClose} aria-label="关闭会话列表">
-          ×
+          <Icon name="close" size={15} />
         </button>
       </div>
 
@@ -82,7 +83,7 @@ export function Sidebar({
             <span className="session-current-title">{session.title}</span>
             <span className="phase-chip">{session.phase}</span>
             <span className="caret" aria-hidden="true">
-              ▾
+              <Icon name="chevron-down" size={13} />
             </span>
           </button>
           {pickerOpen ? (
@@ -109,7 +110,7 @@ export function Sidebar({
                   </span>
                   {item.session.id === currentSessionId ? (
                     <span className="dropdown-check" aria-hidden="true">
-                      ✓
+                      <Icon name="check" size={13} />
                     </span>
                   ) : null}
                 </button>
@@ -123,7 +124,8 @@ export function Sidebar({
                   onClose();
                 }}
               >
-                ＋ 新建会话
+                <Icon name="plus" size={13} />
+                新建会话
               </button>
             </div>
           ) : null}
@@ -140,18 +142,13 @@ export function Sidebar({
           disabled={!detail}
         >
           <span className="room-avatar-group">
-            {characters.slice(0, 3).map((character) => (
-              <Avatar key={character.id} name={character.name} color={character.color} size="sm" />
-            ))}
-            {characters.length === 0 ? (
-              <span className="avatar avatar-sm avatar-hall" aria-hidden="true">
-                厅
-              </span>
-            ) : null}
+            <span className="avatar avatar-sm avatar-hall" aria-hidden="true">
+              <Icon name="users" size={12} />
+            </span>
           </span>
           <span className="room-info">
             <span className="room-title">群聊</span>
-            <span className="room-sub">群聊 · 所有在场角色可见</span>
+            <span className="room-sub">所有在场角色可见</span>
           </span>
           {groupTyping ? (
             <span className="mini-spinner" title="正在生成" aria-label="正在生成" />
@@ -184,9 +181,7 @@ export function Sidebar({
             >
               <Avatar name={character.name} color={character.color} size="md" />
               <span className="room-info">
-                <span className="room-title" style={{ color: character.color }}>
-                  {character.name}
-                </span>
+                <span className="room-title">{character.name}</span>
                 <span className="room-sub">
                   {character.present ? '在场' : '离场'} · 私聊
                 </span>
@@ -207,7 +202,8 @@ export function Sidebar({
 
       <footer className="sidebar-footer">
         <button type="button" className="btn btn-primary new-session-btn" onClick={onNewSession}>
-          ＋ 新建会话
+          <Icon name="plus" size={13} />
+          新建会话
         </button>
         <button type="button" className="btn" onClick={onOpenSettings}>
           设置

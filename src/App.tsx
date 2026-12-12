@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { messageRoomKey, roomKey } from './types';
 import { useGame } from './hooks/useGame';
 import { ChatHeader } from './components/ChatHeader';
+import { Icon } from './components/Icon';
 import { Composer } from './components/Composer';
 import { DirectorModal } from './components/DirectorModal';
 import { MessageList } from './components/MessageList';
@@ -141,14 +142,17 @@ export default function App() {
           <ChatSkeleton />
         ) : !detail || !session ? (
           <div className="empty-state">
-            <span className="empty-mark">◈</span>
+            <span className="empty-mark">
+              <Icon name="message" size={20} />
+            </span>
             <h2>开始一场实验</h2>
             <p>
               和多个 AI 角色在同一个群里对话。创建会话、设定情境与角色，然后观察它们如何交流、试探与结盟。
             </p>
             <div className="empty-actions">
               <button type="button" className="btn btn-primary" onClick={() => setModal('setup')}>
-                ＋ 新建会话
+                <Icon name="plus" size={13} />
+                新建会话
               </button>
               <button type="button" className="btn" onClick={() => setModal('settings')}>
                 配置模型渠道

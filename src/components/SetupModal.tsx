@@ -7,6 +7,7 @@ import {
 } from '../../shared/types';
 import { createSession, errorMessage, startSession } from '../api';
 import { Field } from './Field';
+import { Icon } from './Icon';
 import { Modal } from './Modal';
 import { useToast } from './Toast';
 
@@ -225,7 +226,8 @@ export function SetupModal({ providers, defaultTitle, onClose, onCreated }: Setu
               onClick={addRow}
               disabled={rows.length >= 8}
             >
-              ＋ 添加角色
+              <Icon name="plus" size={13} />
+              添加角色
             </button>
           </div>
         </div>
@@ -237,7 +239,7 @@ export function SetupModal({ providers, defaultTitle, onClose, onCreated }: Setu
         {rows.map((row) => (
           <div key={row.key} className="char-row">
             <div className="char-fields">
-              <Field label="名字" hint="留空时使用模型名。">
+              <Field label="名字">
                 <input
                   className="input"
                   value={row.name}
@@ -285,7 +287,7 @@ export function SetupModal({ providers, defaultTitle, onClose, onCreated }: Setu
                 title="移除角色"
                 aria-label="移除角色"
               >
-                ×
+                <Icon name="close" size={12} />
               </button>
             </div>
             <div className="char-color-row">

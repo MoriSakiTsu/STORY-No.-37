@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Character, SessionDetail } from '../../shared/types';
+import { Icon } from './Icon';
 import { ObserverContext } from './ObserverContext';
 import { ObserverLogs } from './ObserverLogs';
 import { ObserverStats } from './ObserverStats';
@@ -41,7 +42,7 @@ export function ObserverPanel({ sessionId, detail, refreshToken, open, onToggle 
           title="刷新数据"
           aria-label="刷新数据"
         >
-          ⟳
+          <Icon name="refresh" size={14} />
         </button>
         <button
           type="button"
@@ -50,7 +51,7 @@ export function ObserverPanel({ sessionId, detail, refreshToken, open, onToggle 
           title="收起观察台"
           aria-label="收起观察台"
         >
-          ×
+          <Icon name="close" size={14} />
         </button>
       </header>
 

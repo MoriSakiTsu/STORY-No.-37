@@ -4,8 +4,8 @@
 
 ### 修复
 
-- 根因确认并绕开：项目目录的 **Low 强制完整性标签**（DSH workspace-write 沙箱的副作用，见 deepseek-harness #11193）会让 Chromium 拒绝从该目录启动，导致 exe 静默崩溃。构建产物改为默认输出到仓库外的 `../STORY-No.37-App/`；开发启动器会把 Electron 运行时复制到系统临时目录再启动；`fix-labels.bat` 改为需要右键管理员运行的可选清理脚本。
-- README 补充完整的故障排查说明。
+- 根因确认：项目目录的 **Low 强制完整性标签**（DSH workspace-write 沙箱的副作用，见 deepseek-harness #11193）会让 Chromium 拒绝从该目录启动，导致 exe 静默崩溃、无日志。`fix-labels.bat` 提供一键标签重置（需管理员权限，一次性）；README 补充完整排查说明。
+- 开发启动器会把 Electron 运行时复制到系统临时目录再启动，避免开发模式受同问题影响。窗口改为直接显示并增加 8 秒兜底，桌面主进程逐阶段写日志（`%APPDATA%/STORY No.37/server.log`）。
 
 ## [0.2.1] - 2026-12-12
 

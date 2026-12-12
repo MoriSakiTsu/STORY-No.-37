@@ -48,7 +48,7 @@
     "appId": "com.morisakitsu.storyno37",
     "productName": "STORY No.37",
     "directories": {
-      "output": "../STORY-No.37-App"
+      "output": "release"
     },
     "files": [
       "electron/**/*",

@@ -58,20 +58,20 @@ npm run dist:win
 或者构建绿色版（免安装、不需要临时目录解压，推荐）：
 
 ```bash
-npm run dist:zip     # ../STORY-No.37-App/STORY-No.37-<版本>-win-x64.zip
-npm run dist:dir     # ../STORY-No.37-App/win-unpacked/，可直接运行 STORY No.37.exe
+npm run dist:zip     # release/STORY-No.37-<版本>-win-x64.zip
+npm run dist:dir     # release/win-unpacked/，可直接运行 STORY No.37.exe
 ```
 
-> 构建产物默认输出到**仓库目录外**的 `../STORY-No.37-App/`（与仓库同级的目录）。
-> 这是刻意为之：如果项目目录被打上 Windows 的 Low 完整性标签（某些沙箱化开发工具的副作用），
-> Chromium 会拒绝从该目录启动，产物会静默崩溃。放在仓库外可以彻底避开。
-> 构建完成后直接双击 `..\STORY-No.37-App\win-unpacked\STORY No.37.exe` 即可。
+> ⚠️ 如果项目目录被打上了 Windows 的 **Low 强制完整性标签**（DSH 等沙箱化开发工具的
+> workspace-write 模式会这样），构建出的 exe 会继承该标签，Chromium 拒绝启动，
+> 表现为双击无反应、无任何报错。**首次在本机运行前，请右键「以管理员身份运行」仓库根目录的
+> `fix-labels.bat`**（一次性，会把整个仓库树的标签重置为 Medium）。之后构建的产物即可直接双击。
 
 **首次运行提示**：应用未做代码签名，Windows SmartScreen 会提示"未知发布者"，点「更多信息 → 仍要运行」即可。
 
 **常见问题**
 
-- **双击后无反应、无报错、闪退**：这是本机环境的 **Low 强制完整性标签** 问题（DSH 的 workspace-write 模式会在项目目录上留下该标签，详见 [deepseek-harness #11193](https://github.com/deepseek-ai/deepseek-harness/discussions/11193)）。Chromium 拒绝从 Low 标签的 exe 启动，崩在第一行代码之前，所以没有任何报错。**解决办法**：使用仓库外的构建产物（默认已是这样），或右键「以管理员身份运行」仓库根目录的 `fix-labels.bat` 清理整个仓库的标签。
+- **双击后无反应、无报错、闪退**：几乎可以确定是 **Low 强制完整性标签** 问题（DSH workspace-write 模式的副作用，详见 [deepseek-harness #11193](https://github.com/deepseek-ai/deepseek-harness/discussions/11193)）。Chromium 拒绝从 Low 标签的 exe 启动，崩在第一行代码之前，所以没有任何报错。**解决**：右键「以管理员身份运行」`fix-labels.bat`，然后重新构建或直接运行已有产物。
 - `Error writing temporary file. Make sure your temp folder is valid.`：这是自解压便携版在往 `%TEMP%`（通常在 C 盘）解压时空间不足。改用绿色版（zip）解压到剩余空间较大的磁盘后直接运行即可。
 - 数据目录想放到别处：设置环境变量 `STORY37_DATA_DIR`（例如 `E:\Story37Data`）再启动即可；否则默认在 `%APPDATA%/STORY No.37/data`。
 - 安装器（NSIS）在打包过程中会把内容写入系统临时目录，C 盘剩余空间太少时会构建失败；构建前请留出 1GB 以上空间。

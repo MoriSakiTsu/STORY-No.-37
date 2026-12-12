@@ -36,8 +36,7 @@ function colorAt(index: number): string {
 /** 新建一局：标题 / 公共设定 / 初始阶段 / 0~8 个角色。 */
 export function SetupModal({ providers, defaultTitle, onClose, onCreated }: SetupModalProps) {
   const toast = useToast();
-  const defaultProviderId =
-    (providers.find((provider) => provider.kind === 'mock') ?? providers[0])?.id ?? '';
+  const defaultProviderId = providers[0]?.id ?? '';
 
   const nextKeyRef = useRef(3);
   const [title, setTitle] = useState(defaultTitle);

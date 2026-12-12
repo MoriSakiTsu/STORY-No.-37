@@ -1,6 +1,6 @@
 /**
  * 端到端冒烟测试：在临时数据目录上启动一个真实服务实例，
- * 用内置「模拟模型」跑完 新建局 → 开始 → 自动回合 → 群聊/私聊 → 离场可见性 的完整链路。
+ * 用测试专用的模拟模型跑完 新建局 → 开始 → 自动回合 → 群聊/私聊 → 离场可见性 的完整链路。
  *
  * 运行：npm run smoke
  */
@@ -50,7 +50,7 @@ function step(name: string): void {
 async function main(): Promise<void> {
   child = spawn(process.execPath, ['--import', 'tsx', 'server/index.ts'], {
     cwd: ROOT,
-    env: { ...process.env, PORT: String(PORT), DATA_DIR },
+    env: { ...process.env, PORT: String(PORT), DATA_DIR, STORY37_TEST: '1' },
     stdio: 'ignore',
     windowsHide: true,
   });
@@ -62,8 +62,8 @@ async function main(): Promise<void> {
 
   const { providers } = await api<{ providers: Array<{ id: string; kind: string }> }>('/providers');
   const mock = providers.find((p) => p.kind === 'mock');
-  assert.ok(mock, '内置模拟模型渠道存在');
-  step('内置模拟模型可用');
+  assert.ok(mock, '测试用模拟模型渠道存在（仅在 STORY37_TEST=1 时创建）');
+  step('测试用模拟模型可用');
 
   const created = await api<{
     session: { id: string; status: string };

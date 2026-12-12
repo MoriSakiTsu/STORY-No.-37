@@ -6,7 +6,9 @@ import { providers } from './db';
 import { errorMiddleware } from './lib/http';
 import { api } from './routes';
 
-providers.ensureMock();
+// 模拟模型只用于自动化测试（STORY37_TEST=1），用户界面不提供。
+providers.removeLegacyMockProviders();
+if (process.env.STORY37_TEST === '1') providers.ensureTestMock();
 
 const app = express();
 app.disable('x-powered-by');

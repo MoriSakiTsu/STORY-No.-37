@@ -195,8 +195,7 @@ interface AddCharacterFormProps {
 
 export function AddCharacterForm({ sessionId, providers, onChanged }: AddCharacterFormProps) {
   const toast = useToast();
-  const defaultProviderId =
-    (providers.find((provider) => provider.kind === 'mock') ?? providers[0])?.id ?? '';
+  const defaultProviderId = providers[0]?.id ?? '';
   const [name, setName] = useState('');
   const [providerId, setProviderId] = useState(defaultProviderId);
   const [model, setModel] = useState('');

@@ -2,6 +2,7 @@
 
 export type Channel = 'group' | 'private';
 export type SenderType = 'gm' | 'character' | 'system';
+/** 'mock' 仅用于自动化测试（STORY37_TEST=1），用户界面不提供。 */
 export type ProviderKind = 'openai-compatible' | 'mock';
 export type SessionStatus = 'setup' | 'running' | 'paused' | 'ended';
 

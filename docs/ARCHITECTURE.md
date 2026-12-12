@@ -10,7 +10,7 @@ React (Vite)  ──REST + SSE──  Express (Node 24)
               回合引擎        可见性引擎       提示词组装
               engine/turn.ts  engine/context.ts prompts/
                     │
-               LLM 网关 (OpenAI 兼容) / 模拟模型
+               LLM 网关 (OpenAI 兼容)
                     │
                  SQLite (node:sqlite)
 ```
@@ -21,7 +21,7 @@ React (Vite)  ──REST + SSE──  Express (Node 24)
 
 | 表 | 作用 | 关键字段 |
 | --- | --- | --- |
-| `providers` | 模型渠道 | `kind`（openai-compatible / mock）、`base_url`、`api_key`、`default_model` |
+| `providers` | 模型渠道 | `kind`（openai-compatible；mock 仅测试环境使用）、`base_url`、`api_key`、`default_model` |
 | `sessions` | 一局游戏 | `phase`、`status`、`round`、`turn_index`、`turn_order`(JSON)、`next_seq` |
 | `characters` | 玩家角色 | `provider_id`、`model`、`temperature`、`max_tokens`、`present`、`location`、`color` |
 | `messages` | 消息 | `seq`（会话内递增）、`channel`(group/private)、`private_with`、`sender_type`、`meta`(JSON) |

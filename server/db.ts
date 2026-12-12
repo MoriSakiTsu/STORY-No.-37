@@ -201,17 +201,25 @@ export const providers = {
     db.prepare('DELETE FROM providers WHERE id = ?').run(id);
   },
 
-  /** 首次启动时写入一个免密钥的模拟模型，保证开箱即可演示。 */
-  ensureMock(): void {
+  /**
+   * 仅供自动化测试使用（STORY37_TEST=1）：创建一个免密钥的模拟渠道。
+   * 用户界面中不提供该渠道，也不会在普通启动时创建。
+   */
+  ensureTestMock(): void {
     const existing = db.prepare(`SELECT id FROM providers WHERE kind = 'mock' LIMIT 1`).get();
     if (existing) return;
     providers.create({
-      name: '模拟模型（无需密钥）',
+      name: '测试用模拟模型',
       kind: 'mock',
       baseUrl: '',
       apiKey: '',
       defaultModel: 'mock-roleplay-1',
     });
+  },
+
+  /** 清理旧版本自动创建在用户数据库里的模拟模型渠道。 */
+  removeLegacyMockProviders(): void {
+    db.prepare(`DELETE FROM providers WHERE kind = 'mock'`).run();
   },
 };
 

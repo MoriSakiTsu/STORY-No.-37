@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { Provider, ProviderInput, ProviderKind } from '../../shared/types';
+import type { Provider, ProviderInput } from '../../shared/types';
 import {
   createProvider,
   deleteProvider,
@@ -7,7 +7,6 @@ import {
   testProvider,
   updateProvider,
 } from '../api';
-import { PROVIDER_KIND_LABELS } from '../labels';
 import { Field } from './Field';
 import { Icon } from './Icon';
 import { Modal } from './Modal';
@@ -21,7 +20,6 @@ interface SettingsModalProps {
 
 interface ProviderDraft {
   name: string;
-  kind: ProviderKind;
   baseUrl: string;
   apiKey: string;
   defaultModel: string;
@@ -29,7 +27,6 @@ interface ProviderDraft {
 
 const EMPTY_DRAFT: ProviderDraft = {
   name: '',
-  kind: 'openai-compatible',
   baseUrl: '',
   apiKey: '',
   defaultModel: '',
@@ -64,7 +61,6 @@ export function SettingsModal({ providers, onProvidersChanged, onClose }: Settin
     setEditingId(provider.id);
     setEditDraft({
       name: provider.name,
-      kind: provider.kind,
       baseUrl: provider.baseUrl,
       apiKey: '',
       defaultModel: provider.defaultModel,
@@ -84,7 +80,6 @@ export function SettingsModal({ providers, onProvidersChanged, onClose }: Settin
     try {
       const input: ProviderInput = {
         name: editDraft.name.trim(),
-        kind: editDraft.kind,
         baseUrl: editDraft.baseUrl.trim(),
         defaultModel: editDraft.defaultModel.trim(),
       };
@@ -145,7 +140,6 @@ export function SettingsModal({ providers, onProvidersChanged, onClose }: Settin
     try {
       const provider = await createProvider({
         name: newDraft.name.trim(),
-        kind: newDraft.kind,
         baseUrl: newDraft.baseUrl.trim(),
         apiKey: newDraft.apiKey.trim() || undefined,
         defaultModel: newDraft.defaultModel.trim(),
@@ -192,18 +186,6 @@ export function SettingsModal({ providers, onProvidersChanged, onClose }: Settin
                       value={editDraft.name}
                       onChange={(event) => patchEdit({ name: event.target.value })}
                     />
-                  </Field>
-                  <Field label="类型">
-                    <select
-                      className="select"
-                      value={editDraft.kind}
-                      onChange={(event) =>
-                        patchEdit({ kind: event.target.value as ProviderKind })
-                      }
-                    >
-                      <option value="openai-compatible">OpenAI 兼容</option>
-                      <option value="mock">模拟模型</option>
-                    </select>
                   </Field>
                   <Field label="API 地址">
                     <input
@@ -264,17 +246,11 @@ export function SettingsModal({ providers, onProvidersChanged, onClose }: Settin
                 <div className="provider-main">
                   <div className="provider-title-line">
                     <span className="provider-name">{provider.name}</span>
-                    <span className={`kind-chip kind-${provider.kind}`}>
-                      {PROVIDER_KIND_LABELS[provider.kind]}
-                    </span>
                   </div>
                   <div className="provider-meta">
                     <span>地址：{provider.baseUrl || '默认地址'}</span>
                     <span>默认模型：{provider.defaultModel || '未设置'}</span>
-                    <span>
-                      API Key：
-                      {provider.kind === 'mock' ? '无需密钥' : provider.apiKeyMasked || '未设置'}
-                    </span>
+                    <span>API Key：{provider.apiKeyMasked || '未设置'}</span>
                   </div>
                 </div>
                 <div className="row-actions">
@@ -337,7 +313,6 @@ export function SettingsModal({ providers, onProvidersChanged, onClose }: Settin
               className="btn btn-xs"
               onClick={() =>
                 patchNew({
-                  kind: 'openai-compatible',
                   baseUrl: fill.baseUrl,
                   defaultModel: fill.defaultModel,
                 })
@@ -357,16 +332,6 @@ export function SettingsModal({ providers, onProvidersChanged, onClose }: Settin
               placeholder="例如：DeepSeek 生产"
             />
           </Field>
-          <Field label="类型">
-            <select
-              className="select"
-              value={newDraft.kind}
-              onChange={(event) => patchNew({ kind: event.target.value as ProviderKind })}
-            >
-              <option value="openai-compatible">OpenAI 兼容</option>
-              <option value="mock">模拟模型</option>
-            </select>
-          </Field>
           <Field label="API 地址">
             <input
               className="input"
@@ -383,7 +348,7 @@ export function SettingsModal({ providers, onProvidersChanged, onClose }: Settin
               placeholder="例如 deepseek-chat"
             />
           </Field>
-          <Field label="API Key" hint="模拟模型可留空。" className="span-2">
+          <Field label="API Key" hint="仅保存在本机，不会上传。" className="span-2">
             <input
               className="input"
               type="password"

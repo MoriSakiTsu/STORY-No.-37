@@ -2166,21 +2166,6 @@ textarea {
   white-space: nowrap;
 }
 
-.kind-chip {
-  flex: none;
-  padding: 0 5px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-sunken);
-  color: var(--muted);
-  font-size: 10px;
-  line-height: 16px;
-}
-
-.kind-mock {
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-
 .provider-meta {
   margin-top: 2px;
   font-size: 11px;

@@ -85,7 +85,7 @@ api.get('/health', (_req, res) => {
 
 const providerSchema = z.object({
   name: z.string().min(1).max(60),
-  kind: z.enum(['openai-compatible', 'mock']).optional(),
+  kind: z.enum(['openai-compatible']).optional(),
   baseUrl: z.string().max(300).optional(),
   apiKey: z.string().max(500).optional(),
   defaultModel: z.string().max(120).optional(),
@@ -124,10 +124,6 @@ api.delete('/providers/:id', (req, res) => {
 api.post('/providers/:id/test', async (req, res) => {
   const provider = providers.getWithSecret(req.params.id!);
   if (!provider) throw new HttpError(404, '找不到该渠道');
-  if (provider.kind === 'mock') {
-    res.json({ ok: true, sample: '模拟模型可用（无需联网）' });
-    return;
-  }
   const body = parseBody(z.object({ model: z.string().max(120).optional() }).partial(), req);
   const model = body.model || provider.defaultModel;
   if (!model) throw new HttpError(400, '请先填写模型名');

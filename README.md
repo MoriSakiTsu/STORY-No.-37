@@ -66,6 +66,7 @@ npm run dist:dir     # release/win-unpacked/，可直接运行 STORY No.37.exe
 
 **常见问题**
 
+- **双击后无反应或闪退，且没有任何报错**：在 Windows 上，如果本仓库所在的目录树被打上 **Low 强制完整性标签**（某些沙箱化开发工具会这样），Chromium/Electron 会出于安全机制拒绝从 Low 标签的可执行文件启动——打包出来的应用会静默崩溃。修复：右键「以管理员身份运行」仓库根目录的 `fix-labels.bat`（它会把整个仓库树的完整性标签重置为 Medium），然后重新打包或直接运行。
 - `Error writing temporary file. Make sure your temp folder is valid.`：这是自解压便携版在往 `%TEMP%`（通常在 C 盘）解压时空间不足。改用绿色版（zip）解压到剩余空间较大的磁盘后直接运行即可。
 - 数据目录想放到别处：设置环境变量 `STORY37_DATA_DIR`（例如 `E:\Story37Data`）再启动即可；否则默认在 `%APPDATA%/STORY No.37/data`。
 - 安装器（NSIS）在打包过程中会把内容写入系统临时目录，C 盘剩余空间太少时会构建失败；构建前请留出 1GB 以上空间。

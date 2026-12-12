@@ -24,10 +24,13 @@ let serverProcess = null;
 let shuttingDown = false;
 let logPath = null;
 
-function serverEntry() {
-  return app.isPackaged
-    ? path.join(process.resourcesPath, 'app', 'dist', 'server', 'index.cjs')
-    : path.join(__dirname, '..', 'dist', 'server', 'index.cjs');
+// 尽早初始化日志（即使启动失败也能看到死在哪一步）。
+try {
+  const userDataDir = path.join(process.env.APPDATA || '.', APP_NAME);
+  fs.mkdirSync(userDataDir, { recursive: true });
+  logPath = path.join(userDataDir, 'server.log');
+} catch {
+  logPath = null;
 }
 
 function log(line) {
@@ -44,6 +47,18 @@ function log(line) {
       /* ignore */
     }
   }
+}
+
+log(`\n# main.cjs 已加载 ${new Date().toISOString()} electron=${process.versions.electron} node=${process.versions.node}\n`);
+
+function stage(name, extra = '') {
+  log(`[stage] ${name} ${extra}\n`);
+}
+
+function serverEntry() {
+  return app.isPackaged
+    ? path.join(process.resourcesPath, 'app', 'dist', 'server', 'index.cjs')
+    : path.join(__dirname, '..', 'dist', 'server', 'index.cjs');
 }
 
 /**
@@ -91,6 +106,7 @@ async function waitForHealth(port, timeoutMs = 25_000) {
 }
 
 async function startServer() {
+  stage('startServer 开始');
   const port = await getFreePort();
   const entry = serverEntry();
   // 绿色版 / 便携版可以把这个变量指向剩余空间更大的磁盘，避免系统盘写满。
@@ -99,16 +115,16 @@ async function startServer() {
     : path.join(app.getPath('userData'), 'data');
   const webDist = path.join(path.dirname(entry), '..', 'web');
 
-  logPath = path.join(app.getPath('userData'), 'server.log');
+  // 已在文件头部初始化过日志，这里只确认目录存在。
   try {
     fs.mkdirSync(app.getPath('userData'), { recursive: true });
-    fs.writeFileSync(logPath, `# STORY No.37 ${new Date().toISOString()} 启动\n`);
   } catch {
-    logPath = null;
+    /* ignore */
   }
   log(`[desktop] 入口: ${entry}\n[desktop] 数据目录: ${dataDir}\n[desktop] 前端目录: ${webDist}\n`);
   log(`[desktop] 入口存在: ${fs.existsSync(entry)}；前端存在: ${fs.existsSync(path.join(webDist, 'index.html'))}\n`);
 
+  stage('启动后端子进程', `port=${port}`);
   const child = spawn(process.execPath, [...nodeSqliteFlags(), entry], {
     cwd: path.dirname(entry),
     env: {
@@ -146,6 +162,7 @@ async function startServer() {
 
   try {
     await waitForHealth(port);
+    stage('后端服务就绪');
   } catch (error) {
     child.kill();
     throw new Error(`${error.message}\n\n${output}`.trim());
@@ -154,13 +171,15 @@ async function startServer() {
 }
 
 async function createWindow() {
+  stage('whenReady 触发');
   const { port } = await startServer();
   const win = new BrowserWindow({
     width: 1440,
     height: 920,
     minWidth: 980,
     minHeight: 640,
-    show: false,
+    // 直接显示：不依赖 ready-to-show，避免页面加载慢导致窗口永远不出现。
+    show: true,
     backgroundColor: '#0d1016',
     autoHideMenuBar: true,
     title: APP_NAME,
@@ -174,10 +193,26 @@ async function createWindow() {
     if (/^https?:\/\//i.test(url)) void shell.openExternal(url);
     return { action: 'deny' };
   });
-  win.once('ready-to-show', () => win.show());
+  win.webContents.on('did-finish-load', () => stage('页面加载完成'));
+  win.webContents.on('did-fail-load', (_event, code, desc, url) => {
+    stage('页面加载失败', `code=${code} ${desc} ${url}`);
+  });
+  win.webContents.on('render-process-gone', (_event, details) => {
+    stage('渲染进程异常退出', `reason=${details.reason}`);
+  });
 
+  // 兜底：无论页面状态如何，最多 8 秒后确保窗口可见。
+  setTimeout(() => {
+    if (mainWindow === win && !win.isDestroyed() && !win.isVisible()) {
+      stage('强制显示窗口（兜底）');
+      win.show();
+      win.focus();
+    }
+  }, 8000);
+
+  stage('开始加载页面', `http://127.0.0.1:${port}/`);
   await win.loadURL(`http://127.0.0.1:${port}/`);
-  log(`[desktop] 窗口已加载 http://127.0.0.1:${port}/\n`);
+  stage('loadURL 返回');
 
   // 无头冒烟：截图后退出，用于自动化验证桌面壳是否正常。
   const smokeShot = process.env.STORY37_SMOKE_SHOT;
@@ -192,8 +227,10 @@ async function createWindow() {
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
+  log('[stage] 单实例锁被占用，退出\n');
   app.quit();
 } else {
+  stage('获得单实例锁');
   app.on('second-instance', () => {
     if (!mainWindow) return;
     if (mainWindow.isMinimized()) mainWindow.restore();

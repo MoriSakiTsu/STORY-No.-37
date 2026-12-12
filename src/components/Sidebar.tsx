@@ -62,7 +62,7 @@ export function Sidebar({
   return (
     <aside className={`sidebar${open ? ' sidebar-open' : ''}`}>
       <div className="brand">
-        <div className="brand-mark">37</div>
+        <img className="brand-logo" src="/brand-icon.png" alt="" aria-hidden="true" />
         <div className="brand-text">
           <h1 className="brand-title">STORY No.37</h1>
           <p className="brand-sub">多人 AI 对话</p>

@@ -18,6 +18,9 @@ const path = require('node:path');
 
 const APP_NAME = 'STORY No.37';
 app.setName(APP_NAME);
+if (process.platform === 'win32') {
+  app.setAppUserModelId('com.morisakitsu.storyno37');
+}
 
 let mainWindow = null;
 let serverProcess = null;
@@ -59,6 +62,13 @@ function serverEntry() {
   return app.isPackaged
     ? path.join(process.resourcesPath, 'app', 'dist', 'server', 'index.cjs')
     : path.join(__dirname, '..', 'dist', 'server', 'index.cjs');
+}
+
+/** 开发模式下的窗口图标；打包后由 exe 自带图标负责。 */
+function iconOption() {
+  if (app.isPackaged) return {};
+  const iconPath = path.join(__dirname, '..', 'build', 'icon.png');
+  return fs.existsSync(iconPath) ? { icon: iconPath } : {};
 }
 
 /**
@@ -183,6 +193,8 @@ async function createWindow() {
     backgroundColor: '#0d1016',
     autoHideMenuBar: true,
     title: APP_NAME,
+    // 开发模式使用仓库里的图标；打包后 Windows 直接使用 exe 图标。
+    ...iconOption(),
   });
   mainWindow = win;
 

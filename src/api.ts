@@ -127,6 +127,8 @@ export interface CharacterInput {
   color?: string;
   present?: boolean;
   location?: string;
+  /** STORY NO.37 模式下的角色卡 key。 */
+  cardKey?: string;
 }
 
 export async function listSessions(): Promise<SessionSummary[]> {
@@ -173,6 +175,14 @@ export async function startSession(id: string): Promise<GameSession> {
     body: JSON.stringify({}),
   });
   return data.session;
+}
+
+/** STORY NO.37 开局：发送开场、角色卡私聊、公告与提问机会。 */
+export async function startStory37Session(id: string): Promise<void> {
+  await request<{ ok: boolean }>(`/sessions/${encodeURIComponent(id)}/story37/start`, {
+    method: 'POST',
+    body: JSON.stringify({}),
+  });
 }
 
 /* ------------------------------------------------------------------ */

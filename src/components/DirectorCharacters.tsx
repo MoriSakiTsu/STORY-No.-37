@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Character, Provider } from '../../shared/types';
+import { STORY37_CARD_MAP } from '../../shared/story37';
 import {
   addCharacter,
   errorMessage,
@@ -147,6 +148,11 @@ export function CharacterRow({ sessionId, character, providers, onChanged }: Cha
         </button>
       </div>
       <div className="char-row-extra">
+        {character.cardKey && STORY37_CARD_MAP[character.cardKey] ? (
+          <span className="card-chip" title="角色卡身份仅 GM 可见">
+            角色卡 · {STORY37_CARD_MAP[character.cardKey]!.identity}
+          </span>
+        ) : null}
         <button
           type="button"
           className={`btn btn-xs${character.present ? ' btn-ghost' : ' btn-primary'}`}

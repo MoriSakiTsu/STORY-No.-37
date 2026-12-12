@@ -22,8 +22,8 @@ React (Vite)  ──REST + SSE──  Express (Node 24)
 | 表 | 作用 | 关键字段 |
 | --- | --- | --- |
 | `providers` | 模型渠道 | `kind`（openai-compatible；mock 仅测试环境使用）、`base_url`、`api_key`、`default_model` |
-| `sessions` | 一局游戏 | `phase`、`status`、`round`、`turn_index`、`turn_order`(JSON)、`next_seq` |
-| `characters` | 玩家角色 | `provider_id`、`model`、`temperature`、`max_tokens`、`present`、`location`、`color` |
+| `sessions` | 一局游戏 | `phase`、`status`、`kind`（regular / story37）、`round`、`turn_index`、`turn_order`(JSON)、`next_seq` |
+| `characters` | 玩家角色 | `provider_id`、`model`、`temperature`、`max_tokens`、`present`、`location`、`color`、`card_key`（STORY NO.37 角色卡） |
 | `messages` | 消息 | `seq`（会话内递增）、`channel`(group/private)、`private_with`、`sender_type`、`meta`(JSON) |
 | `presence_events` | 在场时间线 | `character_id`、`seq`、`present`、`location` |
 | `turn_logs` | 回合审计 | `action`、`thought`、`raw_output`、`error`、`latency_ms` |
@@ -125,6 +125,18 @@ Electron 主进程（electron/main.cjs）
 | `WEB_DIST` | `<仓库>/dist/web` | 前端构建产物目录（桌面版指向应用内资源） |
 | `APP_ROOT` | 自动推断 | 覆盖仓库根目录推断 |
 | `TURN_TIMEOUT_MS` | `120000` | 单个 AI 回合超时 |
+
+## STORY NO.37 模式
+
+- 数据：`sessions.kind = 'story37'`；`characters.card_key` 保存七张角色卡之一，`shared/story37.ts` 是角色卡与开局文本的唯一来源。
+- 创建校验（`POST /sessions`）：`kind=story37` 时必须正好 7 名角色，角色卡 key 有效且互不重复。
+- 开局（`POST /sessions/:id/story37/start`）按固定顺序写入消息，然后置为 `running`：
+  1. 群聊开场（GM）；
+  2. 7 条角色卡私聊（GM → 各角色，只含引语与效果）；
+  3. 群聊公告（GM）；
+  4. 7 条提问机会私聊（GM → 各角色）。
+- **身份隔离**：身份名只出现在 GM 界面（向导、会话设置的角色卡标签）。发给 AI 的角色卡消息由 `buildCardMessage(card)` 生成，只拼接 quote 与 effect，绝不包含 identity；该不变量有单元测试与端到端测试断言保护。
+- 开局后不自动推进回合；GM 手动点「下一回合」。
 
 ## 骰子判定
 

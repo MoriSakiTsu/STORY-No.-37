@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
+import { STORY37_CARDS, STORY37_IDENTITY_NAMES } from '../shared/story37';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = 8791;
@@ -183,6 +184,67 @@ async function main(): Promise<void> {
   );
   assert.ok(failureNote, '生成失败时 GM 应收到私聊通知');
   step('模型调用失败被安全兜底');
+
+  // STORY NO.37 模式：7 名玩家 + 角色卡开局
+  const story = await api<{
+    session: { id: string; kind: string };
+    characters: Array<{ id: string; cardKey: string | null }>;
+  }>('/sessions', {
+    method: 'POST',
+    body: JSON.stringify({
+      title: 'STORY NO.37',
+      kind: 'story37',
+      characters: STORY37_CARDS.map((card, index) => ({
+        name: `玩家${index + 1}`,
+        providerId: mock.id,
+        cardKey: card.key,
+      })),
+    }),
+  });
+  assert.equal(story.session.kind, 'story37');
+  assert.equal(story.characters.length, 7);
+  const storyBefore = await api<{ messages: Array<{ seq: number }> }>(
+    `/sessions/${story.session.id}/messages`,
+  );
+  await api(`/sessions/${story.session.id}/story37/start`, { method: 'POST' });
+  const storyAfter = await api<{
+    messages: Array<{ seq: number; channel: string; content: string; privateWith: string | null }>;
+  }>(`/sessions/${story.session.id}/messages`);
+  const lastSeqBefore = storyBefore.messages.at(-1)?.seq ?? 0;
+  const addedMessages = storyAfter.messages.filter((message) => message.seq > lastSeqBefore);
+  assert.equal(addedMessages.length, 16, '开局应发送 16 条消息（1 开场 + 7 卡 + 1 公告 + 7 提问）');
+  assert.equal(addedMessages[0]!.channel, 'group');
+  assert.ok(addedMessages[0]!.content.includes('昏昏沉沉的醒来'));
+  for (const message of addedMessages.slice(1, 8)) {
+    assert.equal(message.channel, 'private');
+    assert.ok(message.content.includes('忽然，脑中传来一道声音'));
+    for (const identity of STORY37_IDENTITY_NAMES) {
+      assert.ok(!message.content.includes(identity), `角色卡消息泄露身份名：${identity}`);
+    }
+  }
+  assert.equal(addedMessages[8]!.channel, 'group');
+  assert.ok(addedMessages[8]!.content.includes('亲爱的神使'));
+  for (const message of addedMessages.slice(9)) {
+    assert.equal(message.channel, 'private');
+    assert.ok(message.content.includes('进行一次提问'));
+  }
+  step('STORY NO.37 开局消息序列正确且不泄露身份');
+
+  const invalidStory = await fetch(`${BASE}/sessions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      title: 'STORY NO.37',
+      kind: 'story37',
+      characters: STORY37_CARDS.slice(0, 6).map((card, index) => ({
+        name: `玩家${index + 1}`,
+        providerId: mock.id,
+        cardKey: card.key,
+      })),
+    }),
+  });
+  assert.equal(invalidStory.status, 400, '角色卡不足 7 名时应拒绝创建');
+  step('STORY NO.37 创建校验生效');
 
   console.log('[smoke] 全部通过 ✅');
 }

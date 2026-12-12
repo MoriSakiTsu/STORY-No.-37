@@ -9,6 +9,7 @@ const session: GameSession = {
   setting: '',
   phase: '开场',
   status: 'running',
+  kind: 'regular',
   round: 1,
   turnIndex: 0,
   turnOrder: ['c1', 'c2'],
@@ -31,6 +32,7 @@ function character(id: string, name: string, present: boolean): Character {
     location: '',
     color: '#fff',
     sortOrder: 0,
+    cardKey: null,
     createdAt: 0,
   };
 }

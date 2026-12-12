@@ -6,13 +6,15 @@ import { Icon } from './components/Icon';
 import { Composer } from './components/Composer';
 import { DirectorModal } from './components/DirectorModal';
 import { MessageList } from './components/MessageList';
+import { NewSessionChooser } from './components/NewSessionChooser';
 import { ObserverPanel } from './components/ObserverPanel';
 import { SettingsModal } from './components/SettingsModal';
 import { SetupModal } from './components/SetupModal';
 import { Sidebar } from './components/Sidebar';
+import { Story37SetupModal } from './components/Story37SetupModal';
 import { ChatSkeleton, PanelSkeleton, SidebarSkeleton } from './components/Skeleton';
 
-type ModalKind = 'setup' | 'settings' | 'director';
+type ModalKind = 'chooser' | 'setup' | 'setup37' | 'settings' | 'director';
 
 export default function App() {
   const game = useGame();
@@ -66,6 +68,12 @@ export default function App() {
     await game.openSession(id);
   };
 
+  const handleStory37Started = async (id: string) => {
+    setModal(null);
+    await game.refreshSessions();
+    await game.openSession(id);
+  };
+
   const handleSessionDeleted = async (id: string) => {
     setModal(null);
     await game.handleSessionDeleted(id);
@@ -99,7 +107,7 @@ export default function App() {
         open={sidebarOpen}
         onSelectSession={game.selectSession}
         onSelectRoom={game.setActiveRoom}
-        onNewSession={() => setModal('setup')}
+        onNewSession={() => setModal('chooser')}
         onOpenSettings={() => setModal('settings')}
         onClose={() => setSidebarOpen(false)}
       />
@@ -150,7 +158,7 @@ export default function App() {
               和多个 AI 角色在同一个群里对话。创建会话、设定情境与角色，然后观察它们如何交流、试探与结盟。
             </p>
             <div className="empty-actions">
-              <button type="button" className="btn btn-primary" onClick={() => setModal('setup')}>
+              <button type="button" className="btn btn-primary" onClick={() => setModal('chooser')}>
                 <Icon name="plus" size={13} />
                 新建会话
               </button>
@@ -201,12 +209,27 @@ export default function App() {
         <div className="scrim observer-scrim" onMouseDown={() => setObserverOpen(false)} />
       ) : null}
 
+      {modal === 'chooser' ? (
+        <NewSessionChooser
+          onChoose={(kind) => setModal(kind === 'regular' ? 'setup' : 'setup37')}
+          onClose={() => setModal(null)}
+        />
+      ) : null}
+
       {modal === 'setup' ? (
         <SetupModal
           providers={game.providers}
           defaultTitle={`第 ${game.sessions.length + 1} 局`}
           onClose={() => setModal(null)}
           onCreated={(id) => void handleCreated(id)}
+        />
+      ) : null}
+
+      {modal === 'setup37' ? (
+        <Story37SetupModal
+          providers={game.providers}
+          onClose={() => setModal(null)}
+          onStarted={(id) => void handleStory37Started(id)}
         />
       ) : null}
 

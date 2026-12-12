@@ -57,6 +57,17 @@
 - 结果只显示、可复制，**不写入对话、不发送给 AI**，由 GM 自行编辑消息。
 - 纯前端实现（crypto 随机），无网络请求。
 
+## 4.5 新建会话与会话类型
+
+- 「新建会话」按钮（侧栏、空状态、会话下拉）统一打开类型选择器：
+  - **常规会话**：自由设定情境与角色；
+  - **STORY NO.37**：固定剧本模式。
+- STORY NO.37 向导分两步：
+  1. 配置 7 名玩家（名字可留空，默认模型名；选渠道/模型/温度）；
+  2. 分配七张角色卡：每张卡展示身份名 + 「仅 GM 可见」标签 + 引语，效果折叠展开；右侧下拉选择归属玩家，全部唯一分配后「确认并开始」。
+- 会话标题固定为 `STORY NO.37`；聊天标题栏显示 `STORY NO.37` 模式标签；「会话设置」的角色行显示角色卡身份标签（仅 GM 可见）。
+- 身份名不得出现在任何 AI 可读内容中；角色卡私聊只含引语与效果。
+
 ## 5. 组件清单
 
 `Sidebar` `ChatHeader` `MessageList` `MessageItem` `Composer` `DicePopover` `ObserverPanel`（含 Stats/Logs/Context）`SettingsModal` `SetupModal` `DirectorModal` `Modal` `Toast` `Avatar` `Icon` `Skeleton` `TypingIndicator`。

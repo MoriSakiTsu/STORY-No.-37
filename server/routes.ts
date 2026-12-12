@@ -7,6 +7,13 @@ import {
   type ServerEvent,
 } from '../shared/types';
 import {
+  STORY37_ANNOUNCEMENT,
+  STORY37_CARD_MAP,
+  STORY37_OPENING,
+  STORY37_QUESTION_OFFER,
+  buildCardMessage,
+} from '../shared/story37';
+import {
   characters,
   db,
   messages,
@@ -161,6 +168,8 @@ const characterInputSchema = z.object({
   color: z.string().max(20).optional(),
   present: z.boolean().optional(),
   location: z.string().max(80).optional(),
+  /** STORY NO.37 模式下的角色卡 key。 */
+  cardKey: z.string().max(40).optional(),
 });
 
 /**
@@ -190,6 +199,7 @@ const createSessionSchema = z.object({
   title: z.string().min(1).max(120),
   setting: z.string().max(20000).optional(),
   phase: z.string().max(40).optional(),
+  kind: z.enum(['regular', 'story37']).optional(),
   characters: z.array(characterInputSchema).max(20).optional(),
 });
 
@@ -209,6 +219,25 @@ api.get('/sessions', (_req, res) => {
 api.post('/sessions', (req, res) => {
   const input = parseBody(createSessionSchema, req);
   const rawCharacters = input.characters ?? [];
+  const kind = input.kind ?? 'regular';
+
+  if (kind === 'story37') {
+    if (rawCharacters.length !== 7) {
+      throw new HttpError(400, 'STORY NO.37 需要正好 7 名玩家');
+    }
+    const seenCards = new Set<string>();
+    for (const [index, character] of rawCharacters.entries()) {
+      const cardKey = character.cardKey;
+      if (!cardKey || !STORY37_CARD_MAP[cardKey]) {
+        throw new HttpError(400, `第 ${index + 1} 名玩家缺少有效的角色卡`);
+      }
+      if (seenCards.has(cardKey)) {
+        throw new HttpError(400, '角色卡不能重复分配');
+      }
+      seenCards.add(cardKey);
+    }
+  }
+
   const taken = new Set<string>();
   const chars = rawCharacters.map((char, index) => {
     const provider = providers.getWithSecret(char.providerId);
@@ -221,6 +250,7 @@ api.post('/sessions', (req, res) => {
     title: input.title,
     setting: input.setting ?? '',
     phase: input.phase,
+    kind,
     characters: chars,
     colors: CHARACTER_COLORS,
   });
@@ -287,7 +317,59 @@ api.post('/sessions/:id/start', (req, res) => {
   res.json({ session: updated });
 });
 
-/* ------------------------------------------------------------------ */
+/**
+ * STORY NO.37 开局：按剧本顺序发送
+ * 群聊开场 → 每名玩家的角色卡私聊 → 群聊公告 → 每名玩家的提问机会私聊。
+ * 不会自动推进 AI 回合——之后由 GM 手动发「下一回合」。
+ */
+api.post('/sessions/:id/story37/start', (req, res) => {
+  const session = requireSession(req.params.id!);
+  if (session.kind !== 'story37') throw new HttpError(400, '该会话不是 STORY NO.37 模式');
+  if (session.status !== 'setup') throw new HttpError(400, '该会话已经开始过了');
+  const roster = characters.forSession(session.id);
+  if (roster.length !== 7) throw new HttpError(400, 'STORY NO.37 需要正好 7 名玩家');
+  const seenCards = new Set<string>();
+  for (const character of roster) {
+    if (!character.cardKey || !STORY37_CARD_MAP[character.cardKey]) {
+      throw new HttpError(400, `玩家「${character.name}」缺少有效的角色卡`);
+    }
+    if (seenCards.has(character.cardKey)) {
+      throw new HttpError(400, '角色卡不能重复分配');
+    }
+    seenCards.add(character.cardKey);
+  }
+
+  const sendGroup = (content: string) =>
+    appendMessage({
+      sessionId: session.id,
+      channel: 'group',
+      senderType: 'gm',
+      senderName: 'GM',
+      content,
+    });
+  const sendPrivate = (characterId: string, content: string) =>
+    appendMessage({
+      sessionId: session.id,
+      channel: 'private',
+      privateWith: characterId,
+      senderType: 'gm',
+      senderName: 'GM',
+      content,
+    });
+
+  sendGroup(STORY37_OPENING);
+  for (const character of roster) {
+    sendPrivate(character.id, buildCardMessage(STORY37_CARD_MAP[character.cardKey!]!));
+  }
+  sendGroup(STORY37_ANNOUNCEMENT);
+  for (const character of roster) {
+    sendPrivate(character.id, STORY37_QUESTION_OFFER);
+  }
+
+  const updated = sessions.update(session.id, { status: 'running' });
+  if (updated) emit(session.id, { type: 'session', session: updated });
+  res.json({ ok: true, session: updated });
+});
 /* 角色                                                                */
 /* ------------------------------------------------------------------ */
 

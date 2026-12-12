@@ -9,6 +9,7 @@ import type {
   MessageMeta,
   Provider,
   ProviderInput,
+  SessionKind,
   SessionStats,
   SessionStatus,
   TurnLog,
@@ -114,6 +115,16 @@ function parseJson<T>(value: unknown, fallback: T): T {
     return fallback;
   }
 }
+
+/** 旧数据库补列（轻量迁移）。 */
+function ensureColumn(table: string, column: string, definition: string): void {
+  const columns = db.prepare(`PRAGMA table_info(${table})`).all() as Row[];
+  if (columns.some((row) => String(row.name) === column)) return;
+  db.exec(`ALTER TABLE ${table} ADD COLUMN ${definition}`);
+}
+
+ensureColumn('sessions', 'kind', "kind TEXT NOT NULL DEFAULT 'regular'");
+ensureColumn('characters', 'card_key', 'card_key TEXT');
 
 function uuid(): string {
   return randomUUID();
@@ -234,6 +245,7 @@ function mapSession(row: Row): GameSession {
     setting: String(row.setting ?? ''),
     phase: String(row.phase ?? '开场'),
     status: row.status as SessionStatus,
+    kind: row.kind === 'story37' ? 'story37' : 'regular',
     round: Number(row.round),
     turnIndex: Number(row.turn_index),
     turnOrder: parseJson<string[]>(row.turn_order, []),
@@ -259,6 +271,7 @@ function mapCharacter(row: Row): Character {
     location: String(row.location ?? ''),
     color: String(row.color ?? ''),
     sortOrder: Number(row.sort_order),
+    cardKey: row.card_key ? String(row.card_key) : null,
     createdAt: Number(row.created_at),
   };
 }
@@ -280,6 +293,7 @@ export const sessions = {
     title: string;
     setting: string;
     phase?: string;
+    kind?: SessionKind;
     characters: Array<{
       name: string;
       providerId: string;
@@ -289,6 +303,7 @@ export const sessions = {
       color?: string;
       present?: boolean;
       location?: string;
+      cardKey?: string | null;
     }>;
     colors: readonly string[];
   }): { session: GameSession; characters: Character[] } {
@@ -299,17 +314,25 @@ export const sessions = {
     db.exec('BEGIN IMMEDIATE');
     try {
       db.prepare(
-        `INSERT INTO sessions (id, title, setting, phase, status, round, turn_index, turn_order, next_seq, created_at, updated_at)
-         VALUES (?, ?, ?, ?, 'setup', 1, 0, '[]', 1, ?, ?)`,
-      ).run(id, input.title, input.setting, input.phase ?? '开场', timestamp, timestamp);
+        `INSERT INTO sessions (id, title, setting, phase, status, kind, round, turn_index, turn_order, next_seq, created_at, updated_at)
+         VALUES (?, ?, ?, ?, 'setup', ?, 1, 0, '[]', 1, ?, ?)`,
+      ).run(
+        id,
+        input.title,
+        input.setting,
+        input.phase ?? '开场',
+        input.kind ?? 'regular',
+        timestamp,
+        timestamp,
+      );
 
       input.characters.forEach((c, index) => {
         const cid = uuid();
         const color = c.color || input.colors[index % input.colors.length] || '#7aa2ff';
         const present = c.present !== false;
         db.prepare(
-          `INSERT INTO characters (id, session_id, name, provider_id, model, temperature, max_tokens, present, location, color, sort_order, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO characters (id, session_id, name, provider_id, model, temperature, max_tokens, present, location, color, card_key, sort_order, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         ).run(
           cid,
           id,
@@ -321,6 +344,7 @@ export const sessions = {
           present ? 1 : 0,
           c.location ?? '',
           color,
+          c.cardKey ?? null,
           index,
           timestamp,
         );
@@ -428,6 +452,7 @@ export const characters = {
       color?: string;
       present?: boolean;
       location?: string;
+      cardKey?: string | null;
     },
   ): Character {
     const max = db
@@ -436,8 +461,8 @@ export const characters = {
     const id = uuid();
     const present = input.present !== false;
     db.prepare(
-      `INSERT INTO characters (id, session_id, name, provider_id, model, temperature, max_tokens, present, location, color, sort_order, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO characters (id, session_id, name, provider_id, model, temperature, max_tokens, present, location, color, card_key, sort_order, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(
       id,
       sessionId,
@@ -449,6 +474,7 @@ export const characters = {
       present ? 1 : 0,
       input.location ?? '',
       input.color ?? '',
+      input.cardKey ?? null,
       Number(max.m) + 1,
       now(),
     );

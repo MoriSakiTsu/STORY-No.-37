@@ -5,6 +5,8 @@ export type SenderType = 'gm' | 'character' | 'system';
 /** 'mock' 仅用于自动化测试（STORY37_TEST=1），用户界面不提供。 */
 export type ProviderKind = 'openai-compatible' | 'mock';
 export type SessionStatus = 'setup' | 'running' | 'paused' | 'ended';
+/** regular：自由设定情境的常规会话；story37：固定剧本模式（7 名玩家 + 角色卡）。 */
+export type SessionKind = 'regular' | 'story37';
 
 /** AI 每回合可以采取的行动。协议提示词里必须与这里保持一致。 */
 export type AiActionName =
@@ -46,6 +48,7 @@ export interface GameSession {
   setting: string;
   phase: string;
   status: SessionStatus;
+  kind: SessionKind;
   round: number;
   turnIndex: number;
   turnOrder: string[];
@@ -67,6 +70,8 @@ export interface Character {
   location: string;
   color: string;
   sortOrder: number;
+  /** STORY NO.37 模式下的角色卡 key；常规会话为 null。仅 GM 界面可见，绝不进入 AI 上下文。 */
+  cardKey: string | null;
   createdAt: number;
 }export interface MessageMeta {
   /** 本条消息由哪次 AI 行动产生。 */
@@ -135,6 +140,7 @@ export interface CreateSessionInput {
   title: string;
   setting: string;
   phase?: string;
+  kind?: SessionKind;
   characters: Array<{
     /** 留空时由服务端使用模型名作为角色名。 */
     name?: string;
@@ -145,6 +151,8 @@ export interface CreateSessionInput {
     color?: string;
     present?: boolean;
     location?: string;
+    /** STORY NO.37 模式必须提供且互不重复。 */
+    cardKey?: string;
   }>;
 }
 

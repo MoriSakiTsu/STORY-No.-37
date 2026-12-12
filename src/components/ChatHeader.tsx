@@ -56,6 +56,7 @@ export function ChatHeader({
       <div className="chat-title">
         <div className="chat-title-line">
           <h1>{room.kind === 'group' ? '群聊' : `与 ${privateCharacter?.name ?? '角色'} 的私聊`}</h1>
+          {session.kind === 'story37' ? <span className="mode-chip">STORY NO.37</span> : null}
           <span className={`status-chip status-${session.status}`}>{STATUS_LABELS[session.status]}</span>
         </div>
         <p className="chat-subtitle">

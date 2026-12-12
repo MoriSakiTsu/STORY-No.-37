@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">STORY No.37</string>
+    <string name="title_activity_main">STORY No.37</string>
+    <string name="package_name">com.morisakitsu.storyno37</string>
+    <string name="custom_url_scheme">com.morisakitsu.storyno37</string>
+</resources>

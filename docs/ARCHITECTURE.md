@@ -4,18 +4,35 @@
 
 ```
 React (Vite)  ──REST + SSE──  Express (Node 24)
-                                   │
-                    ┌──────────────┼───────────────┐
-                    │              │               │
-              回合引擎        可见性引擎       提示词组装
-              engine/turn.ts  engine/context.ts prompts/
-                    │
-               LLM 网关 (OpenAI 兼容)
-                    │
-                 SQLite (node:sqlite)
+   │                                │
+   └ Android 客户端（Capacitor）     │
+      └ 同一套 REST + SSE ───────────┘
+                                    │
+                     ┌──────────────┼───────────────┐
+                     │              │               │
+               回合引擎        可见性引擎       提示词组装
+               engine/turn.ts  engine/context.ts prompts/
+                     │
+                LLM 网关 (OpenAI 兼容)
+                     │
+                  SQLite (node:sqlite)
 ```
 
 单进程、单用户、本地运行。没有登录体系；API key 存本地库，仅服务端读取，前端只能看到掩码。
+
+## 客户端形态
+
+- **桌面版**：Electron 外壳 + 本地 Express 服务 + 内置前端，开箱即用。
+- **安卓版**：Capacitor WebView **本机离线应用**，不依赖电脑。整个 `server/` 引擎被搬进 App：
+  - `express` → `mobile/src/lib/engine/express-shim.ts`（最小路由/请求响应实现，含错误中间件与 SSE 流）；
+  - `node:sqlite` → `mobile/src/lib/engine/sqlite-shim.ts`（sql.js WASM 实现 `DatabaseSync` 子集，数据整体导出到 IndexedDB 持久化）；
+  - `node:fs` / `node:path` / `node:url` / `node:crypto` → `mobile/src/lib/engine/node-shims.ts`；
+  - `process` 全局对象在导入服务端模块前注入。
+  这样 `server/routes.ts`、`engine/*`、`prompts/*` 与桌面端**是同一份代码**，行为天然一致，桌面端新增路由移动端自动获得。
+- 请求不再走 HTTP：`api.ts` 在本机模式下直接调用进程内路由（`localDispatch`），SSE 用进程内事件流（`LocalEventSource`）实现，前端游戏状态机无感知。
+- 移动端与桌面端共享：`shared/types.ts`（数据契约）、`shared/dice.ts`（骰子判定）、`shared/story37.ts`（角色卡与开局文本）。界面各自实现，移动端交互独立设计（会话列表→全屏聊天页、底部标签栏、底部弹层）。
+- **可选**的服务器模式：`api.ts` 检测 `mode === 'server'` 时走原来的 `fetch` + `EventSource`（服务端已加 CORS），用于「电脑上开一局、手机远程继续」。默认仍是本机模式。
+- 模型调用：本机模式下 App 直接用 WebView 的 `fetch` 请求各家的 OpenAI 兼容接口；Capacitor 开启 `CapacitorHttp` 原生 HTTP 插件以绕过 WebView CORS 限制。
 
 ## 数据模型
 

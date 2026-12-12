@@ -7,7 +7,7 @@ import {
   rollDice,
   type DiceKind,
   type DiceRoll,
-} from '../lib/dice';
+} from '../../shared/dice';
 import { Icon } from './Icon';
 
 interface DicePopoverProps {

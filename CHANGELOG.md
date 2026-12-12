@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.5.0] - 2026-12-12
+
+### 新增
+
+- **安卓客户端（第一个版本）**：Capacitor + React，完全重新设计的移动端交互——QQ 式会话列表、全屏聊天页、底部三标签（对话 / 观察 / 我的）、主持条、底部弹层骰子、观察台三页签、首次使用引导与运行模式切换。
+- **本机离线运行**：整个后端引擎（SQLite / 可见性 / 回合 / 提示词）通过浏览器垫片打包进 App，数据存手机本地（sql.js WASM + IndexedDB），不需要电脑；模型调用由 App 直接请求各家 API（CapacitorHttp 绕过 CORS）。server/ 代码与桌面端完全共用。
+- 骰子判定逻辑抽到 `shared/dice.ts`，桌面与移动端共用。
+- STORY NO.37 模式同步进入安卓端（7 名玩家 + 角色卡分配两步向导）。\n- 可选的「连接电脑端」模式：手机连局域网内的桌面实例远程主持/观察（服务端已加 CORS，REST 与 SSE 均覆盖）。
+
+### 构建
+
+- 新增 `mobile/` 独立工程：`npm run apk` 直接输出 debug APK（需要 JDK 21+ 与 Android SDK）；也可用 Android Studio 打开 `mobile/android`。
+
 ## [0.4.1] - 2026-12-12
 
 ### 变更

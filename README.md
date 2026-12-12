@@ -34,9 +34,14 @@
 
 > 跟随系统深浅色；深色主题为中性暖黑，不使用紫色或渐变。
 
+![安卓客户端](docs/screenshots/mobile-home.png)
+
+> 安卓客户端（v0.5.0 起）：本机离线运行，不需要电脑。QQ 式会话列表 → 全屏聊天页，底部三标签（对话 / 观察 / 我的）。
+
 ## 功能
 
 - 桌面应用（Electron + Windows 安装包 / 免安装），后端与数据都在本地。
+- **安卓客户端**（Capacitor）：本机离线独立运行，内置完整后端引擎（SQLite + 回合引擎），数据存在手机上；界面为移动端重新设计。
 - **两种会话类型**：常规会话（自由设定情境）与 **STORY NO.37** 固定剧本模式（7 名玩家 + 角色卡）。
 - 群聊 + 每个 AI 的私聊；同一角色的两个渠道上下文实时统一。
 - 在场机制：GM 或 AI 自己都可以让角色离场 / 回场；离场期间的群聊对它是不可见的。
@@ -208,13 +213,16 @@ Electron 主进程 ── 启动窗口，加载 http://127.0.0.1:<随机端口>/
 
 ```
 electron/             桌面壳（Electron 主进程）
+mobile/               安卓客户端（Capacitor + React，内置本机后端引擎）
 server/               后端（Express + node:sqlite）
   engine/             可见性引擎、动作协议、回合引擎、SSE
   prompts/            协议提示词与上下文组装
   llm/                OpenAI 兼容调用（模拟模型仅用于自动化测试）
   routes.ts           REST API
-src/                  前端（React + Vite）
+src/                  桌面前端（React + Vite）
 shared/types.ts       前后端共享类型
+shared/dice.ts        骰子判定逻辑（桌面与移动端共用）
+shared/story37.ts     STORY NO.37 角色卡与开局文本
 scripts/              打包/冒烟脚本
 test/                 单元测试
 docs/                 设计文档
@@ -228,13 +236,60 @@ data/                 开发模式下的数据目录（已 gitignore）
 - [`docs/UI-SPEC.md`](docs/UI-SPEC.md)：界面规格。
 - [`docs/REFERENCES.md`](docs/REFERENCES.md)：调研过的开源项目与借鉴点。
 
-## 关于 Android
+## 安卓客户端
 
-服务端与客户端已经分离（HTTP + SSE），桌面版本质上是一个本地服务 + Web 前端。后续做 Android 客户端时可以直接复用同一套 API：手机端连接到运行中的桌面实例（局域网），或连接到自行部署的服务端，不需要重写业务逻辑。
+安卓版是**本机离线的独立应用**：不需要电脑，模型渠道、会话与全部数据都保存在手机上，直接调用各家模型 API。兼容方式如下：
+
+- 整个后端引擎（可见性、动作协议、回合调度、提示词、SQLite 存储）原样复用 `server/` 的代码，通过浏览器垫片跑在 App 内（SQLite 用 sql.js WASM，数据落 IndexedDB）；
+- 界面为移动端重新设计，而非桌面版的缩放。
+
+界面：
+
+- **会话列表**（QQ 式）：群聊 + 每个 AI 的私聊，未读角标、在场状态点、模型名、正在输入提示；
+- **全屏聊天页**：顶部主持条（阶段 / 下一回合 / 自动 1 轮 / 停止），右侧「…」里是阶段切换、在场设置与结束本局；
+- **骰子**：输入框左侧按钮打开底部弹层，结果仅本地显示，可复制后自行写进消息；
+- **观察台**：统计 / 回合日志 / 上下文预览三个分页；
+- **我的**：运行模式、当前会话、模型渠道增删改与测试、新建会话；
+- 首次使用引导、系统深色模式、刘海安全区、硬件返回键逐层回退。
+
+| 会话列表 | 群聊 | 骰子 | 观察台 |
+|---|---|---|---|
+| ![](docs/screenshots/mobile-home.png) | ![](docs/screenshots/mobile-local-chat.png) | ![](docs/screenshots/mobile-dice.png) | ![](docs/screenshots/mobile-observe.png) |
+
+### 使用方式
+
+![首次使用引导](docs/screenshots/mobile-onboarding.png)
+
+1. 安装 APK，打开即用（首次启动会初始化本机数据库）。
+2. 在「我的 → 模型渠道」添加一个 OpenAI 兼容接口（DeepSeek / OpenAI / 中转站 / Ollama 等）。
+3. 「对话 → 新建会话」开局，所有操作与桌面端一致。
+
+数据保存在应用私有存储里（IndexedDB），卸载应用会一并删除。
+
+### 可选：连接电脑端
+
+如果电脑上已经开着一局，也可以让手机连过去远程主持/观察：在「我的 → 运行模式 → 连接电脑端」填写桌面端的局域网地址（`http://电脑IP:8787`，桌面端需以 `HOST=0.0.0.0 npm start` 启动）。这只是额外用法，默认的本机模式不需要电脑。
+
+### 构建 APK
+
+需要 JDK 21+ 与 Android SDK（platform 35 / build-tools 36）。
+
+```bash
+cd mobile
+npm install
+npm run apk
+# 产物：mobile/android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+也可以打开 Android Studio 直接运行/打包（`mobile/android`）。仅改界面时可先用浏览器验证（本机引擎同样跑在浏览器里）：
+
+```bash
+cd mobile && npm run dev      # 浏览器访问 http://localhost:5273，用手机视口模拟
+```
 
 ## 路线图
 
-- [ ] Android 客户端（复用现有 HTTP API）。
+- [x] Android 本机离线客户端（Capacitor + 内置引擎）。
 - [ ] 流式输出与逐 token 展示。
 - [ ] 长会话上下文压缩：事件摘要 + 角色自写记忆。
 - [ ] 实验数据导出（JSONL）与多会话对比面板。

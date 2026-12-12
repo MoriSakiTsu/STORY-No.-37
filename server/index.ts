@@ -14,6 +14,19 @@ const app = express();
 app.disable('x-powered-by');
 app.use(express.json({ limit: '4mb' }));
 
+// CORS：允许移动客户端（Capacitor WebView 等）跨域访问本服务。
+// 个人局域网使用场景，放开全部来源；REST 与 SSE 均覆盖。
+app.use('/api', (req, res, next) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  if (req.method === 'OPTIONS') {
+    res.status(204).end();
+    return;
+  }
+  next();
+});
+
 app.use('/api', api);
 
 // 生产模式：由 Node 直接托管前端构建产物；开发模式前端跑在 Vite 上。

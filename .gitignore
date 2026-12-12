@@ -7,4 +7,11 @@ data/
 *.log
 .DS_Store
 Thumbs.db
-et/
+# 移动端
+mobile/node_modules/
+mobile/www/
+mobile/android/.gradle/
+mobile/android/build/
+mobile/android/app/build/
+mobile/android/local.properties
+mobile/android/.idea/

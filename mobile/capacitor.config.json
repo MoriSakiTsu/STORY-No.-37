@@ -1,0 +1,16 @@
+{
+  "appId": "com.morisakitsu.storyno37",
+  "appName": "STORY No.37",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": true
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}

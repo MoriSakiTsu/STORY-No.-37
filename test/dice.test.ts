@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DICE_KINDS, MAX_COUNT, formatRoll, randomInt, rollDice } from '../src/lib/dice';
+import { DICE_KINDS, MAX_COUNT, formatRoll, randomInt, rollDice } from '../shared/dice';
 
 test('randomInt 落在 1..max 之间且分布覆盖端点', () => {
   const seen = new Set<number>();

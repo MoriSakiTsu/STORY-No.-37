@@ -46,6 +46,34 @@ type CompletionResponse = {
   error?: { message?: string; type?: string };
 };
 
+/** AbortSignal.timeout 的降级实现（旧 WebView 没有该 API）。 */
+function timeoutSignal(ms: number): AbortSignal {
+  if (typeof AbortSignal.timeout === 'function') return AbortSignal.timeout(ms);
+  const controller = new AbortController();
+  setTimeout(() => {
+    try {
+      controller.abort(new DOMException('timeout', 'TimeoutError'));
+    } catch {
+      controller.abort();
+    }
+  }, ms);
+  return controller.signal;
+}
+
+/** AbortSignal.any 的降级实现（Chrome 116+ 才有）。 */
+function anySignal(signals: AbortSignal[]): AbortSignal {
+  if (typeof AbortSignal.any === 'function') return AbortSignal.any(signals);
+  const controller = new AbortController();
+  for (const signal of signals) {
+    if (signal.aborted) {
+      controller.abort(signal.reason);
+      break;
+    }
+    signal.addEventListener('abort', () => controller.abort(signal.reason), { once: true });
+  }
+  return controller.signal;
+}
+
 /** 调用一个 OpenAI 兼容的 chat.completions 接口，返回纯文本。 */
 export async function chatComplete(req: ChatRequest): Promise<string> {
   if (req.provider.kind === 'mock') {
@@ -55,8 +83,8 @@ export async function chatComplete(req: ChatRequest): Promise<string> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (req.provider.apiKey) headers.Authorization = `Bearer ${req.provider.apiKey}`;
 
-  const timeout = AbortSignal.timeout(req.timeoutMs);
-  const signal = req.signal ? AbortSignal.any([req.signal, timeout]) : timeout;
+  const timeout = timeoutSignal(req.timeoutMs);
+  const signal = req.signal ? anySignal([req.signal, timeout]) : timeout;
 
   let response: Response;
   try {

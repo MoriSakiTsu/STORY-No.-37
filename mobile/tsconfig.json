@@ -1,0 +1,29 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "useDefineForClassFields": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "types": ["vite/client", "node"],
+    "paths": {
+      "express": ["./src/lib/engine/express-shim.ts"],
+      "node:sqlite": ["./src/lib/engine/sqlite-shim.ts"],
+      "node:fs": ["./src/lib/engine/node-shims.ts"],
+      "node:path": ["./src/lib/engine/node-shims.ts"],
+      "node:url": ["./src/lib/engine/node-shims.ts"],
+      "node:crypto": ["./src/lib/engine/node-shims.ts"]
+    }
+  },
+  "include": ["src", "../shared"]
+}
